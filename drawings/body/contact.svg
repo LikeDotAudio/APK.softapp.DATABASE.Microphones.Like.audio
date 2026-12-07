@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" data-body="contact" data-capsule="38 141" data-axis="0"><title>Contact pickup: a piezo disc stuck to a vibrating surface</title>
+<path id="surface-contact" d="M4 150H78Q80 150 80 152V196"/>
+<path id="hatch-contact" d="M8 150l-4 4M16 150l-6 6M24 150l-6 6M32 150l-6 6M40 150l-6 6M48 150l-6 6M56 150l-6 6M64 150l-6 6M72 150l-6 6M80 156l-4 4M80 166l-4 4M80 176l-4 4M80 186l-4 4" stroke-width="0.6"/>
+<rect id="disc-contact" x="20" y="144.5" width="36" height="5" rx="1.5"/>
+<rect id="ceramic-contact" x="27" y="139" width="22" height="5.5" rx="1"/>
+<path id="solder-contact" d="M44 139Q44 136 47 136Q50 136 50 139" stroke-width="1.5"/>
+<path id="cable-contact" d="M49 137Q62 128 74 128Q90 128 90 146V178"/>
+<path id="plug-contact" d="M86 178H94V186H86ZM88 186V194Q88 196 90 196Q92 196 92 194V186"/>
+</svg>

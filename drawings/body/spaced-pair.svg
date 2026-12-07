@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" data-body="spaced-pair" data-capsule="50 86.6" data-axis="0"><title>Near-coincident (ORTF) or spaced stereo pair: two pencil microphones splayed on a stereo bar</title>
+<defs><pattern id="mesh-spaced-pair" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 0L3 3M3 0L0 3" stroke-width="0.5"/></pattern></defs>
+<rect id="bar-spaced-pair" x="18" y="110" width="64" height="6" rx="2"/>
+<g id="mic-l-spaced-pair" transform="rotate(-55 34 105)"><path d="M29.5 79V70Q29.5 67 32.5 67H35.5Q38.5 67 38.5 70V79Z" fill="url(#mesh-spaced-pair)"/><path d="M29 79H39V111Q39 113 37 113H31Q29 113 29 111Z"/><path d="M27 101H41V109H27Z"/></g>
+<g id="mic-r-spaced-pair" transform="rotate(55 66 105)"><path d="M61.5 79V70Q61.5 67 64.5 67H67.5Q70.5 67 70.5 70V79Z" fill="url(#mesh-spaced-pair)"/><path d="M61 79H71V111Q71 113 69 113H63Q61 113 61 111Z"/><path d="M59 101H73V109H59Z"/></g>
+<path id="stand-spaced-pair" d="M44 116V124H56V116M47 124V196M53 124V196M44 136H56"/>
+</svg>

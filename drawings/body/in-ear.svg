@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" data-body="in-ear" data-capsule="77 74" data-axis="90"><title>In-ear microphone (binaural): an earbud with its capsule port facing out</title>
+<defs><pattern id="mesh-in-ear" width="2.5" height="2.5" patternUnits="userSpaceOnUse"><path d="M0 0L2.5 2.5M2.5 0L0 2.5" stroke-width="0.5"/></pattern></defs>
+<path id="tip-in-ear" d="M30 60Q18 62 16 74Q18 86 30 88Q34 80 34 74Q34 68 30 60Z"/>
+<path id="nozzle-in-ear" d="M33 69H42M33 79H42"/>
+<path id="shell-in-ear" d="M42 62Q42 52 54 52H64Q74 52 74 64V84Q74 96 62 96H54Q42 96 42 86Z"/>
+<path id="port-in-ear" d="M74 66H78Q80 66 80 68V80Q80 82 78 82H74Z" fill="url(#mesh-in-ear)"/>
+<path id="stem-in-ear" d="M54 96V108H62V96"/>
+<path id="cable-in-ear" d="M58 108Q58 130 50 146Q42 162 46 178V184"/>
+<path id="plug-in-ear" d="M42 184H50V192H42ZM46 192V197"/>
+</svg>
