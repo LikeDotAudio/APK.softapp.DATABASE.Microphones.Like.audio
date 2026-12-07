@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" data-body="shotgun" data-capsule="50 104" data-axis="0"><title>Shotgun microphone (interference tube)</title>
+<defs><pattern id="mesh-shotgun" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 0L3 3M3 0L0 3" stroke-width="0.5"/></pattern></defs>
+<path id="tube-shotgun" d="M43 112V10q0-4 4-4h6q4 0 4 4v102"/>
+<g id="slots-shotgun" fill="url(#mesh-shotgun)" stroke-width="1.2">
+<rect x="46.5" y="14" width="7" height="12" rx="2"/>
+<rect x="46.5" y="31" width="7" height="12" rx="2"/>
+<rect x="46.5" y="48" width="7" height="12" rx="2"/>
+<rect x="46.5" y="65" width="7" height="12" rx="2"/>
+<rect x="46.5" y="82" width="7" height="12" rx="2"/>
+</g>
+<path id="capsule-shotgun" d="M43 100h14M46 104h8M43 108h14" stroke-width="1.5"/>
+<rect id="body-shotgun" x="42" y="112" width="16" height="74" rx="1"/>
+<path d="M42 118h16"/>
+<path id="xlr-shotgun" d="M44 186v6q0 2 2 2h8q2 0 2-2v-6M48 194v3M52 194v3"/>
+</svg>

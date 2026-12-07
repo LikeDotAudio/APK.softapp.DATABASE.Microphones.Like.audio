@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" data-body="broadcast" data-capsule="50 22" data-axis="0"><title>Broadcast announcer microphone on a yoke</title><defs><pattern id="mesh-broadcast" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0L4 4M4 0L0 4" stroke-width="0.5"/></pattern></defs>
+<path d="M31 72V26q0-16 19-16t19 16v46z" fill="url(#mesh-broadcast)"/>
+<rect x="29" y="72" width="42" height="7" rx="2"/>
+<path d="M32 79v58q0 5 5 5h26q5 0 5-5v-58"/>
+<path d="M32 96h36M32 120h36" stroke-width="1"/>
+<path d="M40 142v5h20v-5"/>
+<path d="M27 108h5M68 108h5"/>
+<path d="M22 113v39q0 8 8 8h40q8 0 8-8v-39"/>
+<circle cx="22" cy="108" r="5"/>
+<circle cx="78" cy="108" r="5"/>
+<rect x="44" y="160" width="12" height="16" rx="1"/>
+<path d="M38 176h24v6H38z"/>
+<path d="M46 182v10h8v-10"/>
+</svg>

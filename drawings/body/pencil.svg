@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" data-body="pencil" data-capsule="50 20" data-axis="0"><title>Pencil microphone (small-diaphragm condenser, end-address)</title>
+<defs><pattern id="mesh-pencil" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 0L3 3M3 0L0 3" stroke-width="0.5"/></pattern></defs>
+<path d="M41 44V18Q41 14 45 14H55Q59 14 59 18V44Z" fill="url(#mesh-pencil)"/>
+<rect x="40" y="44" width="20" height="6" rx="1"/>
+<path d="M40 50V174Q40 178 42 180H58Q60 178 60 174V50"/>
+<path d="M40 150H60"/>
+<path d="M43 180V188H57V180"/>
+<path d="M50 188V196"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" data-body="boundary" data-capsule="50 138" data-axis="0"><title>Boundary microphone on a surface</title><defs><pattern id="mesh-boundary" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 0L3 3M3 0L0 3" stroke-width="0.5"/></pattern></defs>
+<path d="M2 152H98"/>
+<path d="M8 158l-6 6M20 158l-6 6M32 158l-6 6M44 158l-6 6M56 158l-6 6M68 158l-6 6M80 158l-6 6M92 158l-6 6" stroke-width="1"/>
+<path d="M10 152L20 142H80L90 152"/>
+<rect x="42" y="134.5" width="16" height="6" rx="2" fill="url(#mesh-boundary)"/>
+<path d="M58 137.5H66V142"/>
+</svg>

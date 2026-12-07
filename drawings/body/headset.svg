@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" data-body="headset" data-capsule="18 118" data-axis="270"><title>Headset microphone (ear-worn boom)</title>
+<defs><pattern id="mesh-headset" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 0L3 3M3 0L0 3" stroke-width="0.5"/></pattern></defs>
+<path id="hook-headset" d="M58 64q-2-30 18-32q16 0 14 24q-2 18-10 30q-6 10-6 24"/>
+<path id="band-headset" d="M76 32q-6-18-30-22" stroke-dasharray="3 3"/>
+<circle id="pivot-headset" cx="62" cy="72" r="7"/>
+<path id="boom-headset" d="M57 77q-14 14-22 28t-11 13"/>
+<rect id="capsule-headset" x="12" y="113" width="12" height="10" rx="4" fill="url(#mesh-headset)"/>
+<path id="cable-headset" d="M74 110q0 30-16 48t-8 28v4"/>
+<path id="connector-headset" d="M45 190h10v4q0 2-2 2h-6q-2 0-2-2z"/>
+</svg>

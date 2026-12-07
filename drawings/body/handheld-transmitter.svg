@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" data-body="handheld-transmitter" data-capsule="50 25" data-axis="0">
+<title>Handheld wireless microphone (transmitter in the handle, end-address)</title>
+<defs><pattern id="handheld-transmitter-mesh" width="3.5" height="3.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V3.5M0 0H3.5" stroke-width="0.5"/></pattern></defs>
+<path d="M34.2 42A21 21 0 1 1 65.8 42Z" fill="url(#handheld-transmitter-mesh)"/>
+<path d="M29.4 30Q50 37 70.6 30" stroke-width="1.2"/>
+<rect x="31" y="42" width="38" height="7" rx="2.5"/>
+<path d="M33 49Q33.5 56 35 62L37 172Q37 178 43 178H57Q63 178 63 172L65 62Q66.5 56 67 49"/>
+<rect x="43" y="84" width="14" height="20" rx="2" stroke-width="1.5"/>
+<path d="M36.2 126H63.8" stroke-width="1"/>
+<path d="M37 166H63" stroke-width="1"/>
+<path d="M46 178V190Q46 194 50 194Q54 194 54 190V178"/>
+</svg>

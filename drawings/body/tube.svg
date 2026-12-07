@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" data-body="tube" data-capsule="50 44" data-axis="90">
+<title>Tube (valve) large-diaphragm condenser microphone, side view, front to the right</title>
+<defs><pattern id="mesh-tube" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0L4 4M4 0L0 4" stroke-width="0.5"/></pattern></defs>
+<path d="M45 6.4A28 28 0 0 0 22 34V54A28 28 0 0 0 45 81.6Z M55 6.4A28 28 0 0 1 78 34V54A28 28 0 0 1 55 81.6Z" stroke="none" fill="url(#mesh-tube)"/>
+<rect x="22" y="6" width="56" height="76" rx="28"/>
+<path d="M50 24V64"/>
+<path d="M46 28V60M54 28V60" stroke-width="1"/>
+<rect x="19" y="82" width="62" height="8" rx="2"/>
+<path d="M22 90V170H78V90"/>
+<path d="M78 98h3v14h-3"/>
+<path d="M32 132h36M32 140h36M32 148h36M32 156h36" stroke-width="1.5"/>
+<rect x="20" y="170" width="60" height="7" rx="1.5"/>
+<path d="M34 177v14q0 3 3 3h26q3 0 3-3v-14"/>
+<path d="M42 194v4M47 194v4M53 194v4M58 194v4" stroke-width="1.5"/>
+</svg>

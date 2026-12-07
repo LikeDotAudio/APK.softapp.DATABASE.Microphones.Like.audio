@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" data-body="desktop" data-capsule="50 44" data-axis="90"><title>Desktop USB microphone on a desk stand</title><defs><pattern id="mesh-desktop" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0L4 4M4 0L0 4" stroke-width="0.5"/></pattern></defs>
+<path d="M30 76V36q0-22 20-22t20 22v40z" fill="url(#mesh-desktop)"/>
+<rect x="28" y="76" width="44" height="6" rx="2"/>
+<path d="M31 82v32q0 8 8 8h22q8 0 8-8v-32"/>
+<circle cx="64" cy="94" r="2.5"/>
+<path d="M64 104v8" stroke-width="3"/>
+<rect x="45" y="122" width="10" height="8" rx="1"/>
+<circle cx="50" cy="136" r="6"/>
+<path d="M47 142v24h6v-24"/>
+<path d="M14 182q0-16 36-16t36 16z"/>
+<path d="M14 182v4h72v-4"/>
+<path d="M14 184H6q-4 0-4 4v4"/>
+</svg>

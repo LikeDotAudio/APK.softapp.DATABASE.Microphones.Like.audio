@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Microphone drawings</title>
+<style>
+  body { margin: 0; padding: 24px 32px 64px; font: 14px/1.4 system-ui, sans-serif; color: #000; background: #fff; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 36px 0 10px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+  h3 { font-size: 14px; margin: 18px 0 6px; }
+  p.note { color: #555; margin: 0 0 8px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+  figure { margin: 0; text-align: center; }
+  figure svg { display: block; height: 170px; width: auto; max-width: 260px; margin: 0 auto; color: #000; }
+  figure.small svg { height: 120px; }
+  figcaption { font-size: 12px; color: #444; margin-top: 4px; }
+  figcaption .n { color: #999; }
+  #search { width: min(520px, 100%); font: inherit; padding: 6px 8px; border: 1px solid #888; }
+  #results { list-style: none; padding: 0; margin: 6px 0; max-height: 260px; overflow: auto; width: min(520px, 100%); }
+  #results li { padding: 3px 6px; cursor: pointer; }
+  #results li:hover, #results li.on { background: #eee; }
+  #results li small { color: #777; }
+  #chosen { display: flex; gap: 28px; align-items: flex-end; flex-wrap: wrap; margin-top: 10px; }
+  #chosen figure svg { height: 300px; max-width: 420px; }
+  #chosen dl { margin: 0; display: grid; grid-template-columns: auto auto; gap: 2px 12px; }
+  #chosen dt { color: #777; }
+  #chosen dd { margin: 0; }
+  #error { color: #a00; }
+</style>
+</head>
+<body>
+<h1>Microphone drawings</h1>
+<p class="note">Every body, every polar pattern, every body with the patterns the catalogue gives it. Drawn by
+<code>render.js</code> from <code>body/*.svg</code>, <code>pattern/*.svg</code> and <code>drawings.json</code>.</p>
+<p id="error"></p>
+
+<h2>Find a microphone</h2>
+<input id="search" type="search" placeholder="Maker or model, e.g. ribbon, U 47, shotgun" autocomplete="off">
+<ul id="results"></ul>
+<div id="chosen"></div>
+
+<h2>Bodies</h2>
+<div class="grid" id="bodies"></div>
+
+<h2>Patterns</h2>
+<div class="grid" id="patterns"></div>
+
+<h2>Bodies with their patterns</h2>
+<p class="note">Each body with every pattern the catalogue gives it (number of records in grey).</p>
+<div id="combos"></div>
+
+<script type="module">
+import { bodyOf, patternsOf, renderMic, renderPatterns, drawRecord } from './render.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const files = new Map();
+const load = (p) => {
+  if (!files.has(p)) files.set(p, fetch(p).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`${p}: ${r.status}`)))));
+  return files.get(p);
+};
+const tryLoad = (p) => load(p).catch(() => null);
+const fig = (svg, caption, cls = '') => `<figure class="${cls}">${svg}<figcaption>${caption}</figcaption></figure>`;
+
+async function main() {
+  const map = await (await fetch('drawings.json')).json();
+  const bodyNames = [...new Set(map.bodies.map((r) => r.body))].sort();
+  const patternNames = new Set();
+  for (const v of Object.values(map.patterns.names)) (Array.isArray(v) ? v : Object.values(v).flat()).forEach((n) => patternNames.add(n));
+  for (const r of Object.values(map.patterns.byBody || {})) { Object.values(r.replace || {}).forEach((n) => patternNames.add(n)); (r.empty || []).forEach((n) => patternNames.add(n)); }
+  (map.patterns.flags || []).forEach((f) => patternNames.add(f.add));
+  (map.patterns.empty || []).forEach((n) => patternNames.add(n));
+  const patterns = [...patternNames].sort();
+
+  let records = [];
+  try { records = await (await fetch('../Research/microphones.json')).json(); }
+  catch (e) { $('error').textContent = 'Catalogue not loaded (serve this folder over http): ' + e.message; }
+
+  // counts per body and per body+pattern
+  const perBody = new Map(), perPair = new Map();
+  for (const r of records) {
+    const b = bodyOf(r, map);
+    perBody.set(b, (perBody.get(b) || 0) + 1);
+    for (const p of patternsOf(r, map, b)) perPair.set(`${b}|${p}`, (perPair.get(`${b}|${p}`) || 0) + 1);
+  }
+
+  const bodySvg = Object.fromEntries(await Promise.all(bodyNames.map(async (b) => [b, await tryLoad(`body/${b}.svg`)])));
+  const patSvg = Object.fromEntries(await Promise.all(patterns.map(async (p) => [p, await tryLoad(`pattern/${p}.svg`)])));
+  const missing = (kind, n) => `<svg viewBox="0 0 100 200"><rect x="10" y="10" width="80" height="180" fill="none" stroke="currentColor" stroke-dasharray="4 4"/></svg>`;
+
+  $('bodies').innerHTML = bodyNames.map((b) => fig(
+    bodySvg[b] ? renderMic(bodySvg[b], null, { title: b }) : missing('body', b),
+    `${esc(b)} <span class="n">${perBody.get(b) || 0}</span>`)).join('');
+
+  $('patterns').innerHTML = patterns.map((p) => fig(
+    patSvg[p] ? renderPatterns(`<svg viewBox="0 0 0 0" data-body="pattern" data-capsule="0 0" data-axis="0"></svg>`, [patSvg[p]], { reach: 80, title: p }) : missing('pattern', p),
+    esc(p), 'small')).join('');
+
+  $('combos').innerHTML = bodyNames.map((b) => {
+    const pats = patterns.filter((p) => perPair.has(`${b}|${p}`)).sort((x, y) => perPair.get(`${b}|${y}`) - perPair.get(`${b}|${x}`));
+    if (!bodySvg[b]) return '';
+    return `<h3>${esc(b)}</h3><div class="grid">` + pats.map((p) => fig(
+      patSvg[p] ? renderMic(bodySvg[b], patSvg[p]) : renderMic(bodySvg[b], null),
+      `${esc(p)} <span class="n">${perPair.get(`${b}|${p}`)}</span>`)).join('') + '</div>';
+  }).join('');
+
+  // search
+  const hay = records.map((r) => [r.identity?.full_name, r.identity?.manufacturer, r.identity?.model, r.classification?.subtitle,
+    r.classification?.transducer_type, r.classification?.form_factor].filter(Boolean).join(' ').toLowerCase());
+  let hits = [];
+  const show = async (r) => {
+    const { body, patterns: ps, svg } = await drawRecord(r, map, load);
+    const c = r.classification || {}, id = r.identity || {};
+    $('chosen').innerHTML = fig(svg, '') + `<dl>
+      <dt>Maker</dt><dd>${esc(id.manufacturer)}</dd>
+      <dt>Model</dt><dd>${esc(id.model)}</dd>
+      <dt>Type</dt><dd>${esc(c.transducer_type)}${c.is_tube ? ', tube' : ''}${c.is_stereo ? ', stereo' : ''}</dd>
+      <dt>Described</dt><dd>${esc(c.subtitle)}</dd>
+      <dt>Patterns</dt><dd>${esc((c.pattern_icons || []).join(', ') || '—')}</dd>
+      <dt>Drawn as</dt><dd>${esc(body)} · ${esc(ps.join(' / '))}</dd></dl>`;
+  };
+  const search = () => {
+    const words = $('search').value.toLowerCase().split(/\s+/).filter(Boolean);
+    hits = words.length ? records.map((r, i) => i).filter((i) => words.every((w) => hay[i].includes(w))).slice(0, 60) : [];
+    $('results').innerHTML = hits.map((i, k) => `<li data-k="${k}">${esc(records[i].identity?.full_name)} <small>${esc(records[i].classification?.subtitle)}</small></li>`).join('');
+  };
+  $('search').addEventListener('input', search);
+  $('search').addEventListener('keydown', (e) => { if (e.key === 'Enter' && hits.length) show(records[hits[0]]); });
+  $('results').addEventListener('click', (e) => {
+    const li = e.target.closest('li'); if (!li) return;
+    [...$('results').children].forEach((x) => x.classList.toggle('on', x === li));
+    show(records[hits[+li.dataset.k]]);
+  });
+}
+main().catch((e) => { $('error').textContent = e.message; });
+</script>
+</body>
+</html>

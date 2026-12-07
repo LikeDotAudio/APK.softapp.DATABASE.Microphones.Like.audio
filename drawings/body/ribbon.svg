@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" data-body="ribbon" data-capsule="50 58" data-axis="90">
+<title>Ribbon microphone on a yoke, side view</title>
+<defs><pattern id="mesh-ribbon" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0L4 4M4 0L0 4" stroke-width="0.5"/></pattern></defs>
+<path d="M50 10a25 25 0 0 1 25 25v60a25 25 0 0 1-25 25a25 25 0 0 1-25-25v-60a25 25 0 0 1 25-25zM44 30h12v56h-12zM45.5 106A6 6 0 1 1 54.5 106L55.2 122H44.8Z" fill="url(#mesh-ribbon)" fill-rule="evenodd" stroke="none"/>
+<path d="M50 10a25 25 0 0 1 25 25v60a25 25 0 0 1-25 25a25 25 0 0 1-25-25v-60a25 25 0 0 1 25-25z"/>
+<rect x="44" y="30" width="12" height="56" rx="2" stroke-width="1.5"/>
+<path d="M50 32v3l-3 3 6 3-6 3 6 3-6 3 6 3-6 3 6 3-6 3 6 3-6 3 6 3-6 3 6 3-6 3 3 3v3" stroke-width="1.5"/>
+<circle cx="50" cy="102" r="6"/><circle cx="50" cy="102" r="1.5" fill="currentColor"/>
+<path d="M46 107l-3 43h14l-3-43"/>
+<path d="M36 150h28v8h-28z"/>
+<path d="M50 158v22"/>
+<path d="M42 180h16v12h-16z"/>
+</svg>

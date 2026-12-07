@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" data-body="handheld" data-capsule="50 30" data-axis="0">
+<title>Handheld vocal microphone (end-address)</title>
+<defs><pattern id="handheld-mesh" width="3.5" height="3.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V3.5M0 0H3.5" stroke-width="0.5"/></pattern></defs>
+<path d="M31.4 50A25 25 0 1 1 68.6 50Z" fill="url(#handheld-mesh)"/>
+<path d="M25.5 36Q50 44 74.5 36" stroke-width="1.2"/>
+<rect x="29" y="50" width="42" height="8" rx="2.5"/>
+<path d="M32 58Q33 66 35.5 72L40.5 174H59.5L64.5 72Q67 66 68 58"/>
+<path d="M36.5 90H63.5" stroke-width="1"/>
+<path d="M40.5 174L41 184Q41 186 43 186H57Q59 186 59 184L59.5 174"/>
+<path d="M44 186V181H56V186" stroke-width="1.2"/>
+</svg>

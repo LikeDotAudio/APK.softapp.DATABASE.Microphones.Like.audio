@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" data-body="ribbon-stick" data-capsule="50 66" data-axis="90">
+<title>Slim ribbon microphone, side view</title>
+<defs><pattern id="mesh-ribbon-stick" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0L4 4M4 0L0 4" stroke-width="0.5"/></pattern></defs>
+<path d="M38 22h24v88h-24zM46.5 30h7v72h-7z" fill="url(#mesh-ribbon-stick)" fill-rule="evenodd" stroke="none"/>
+<path d="M38 22v-6a12 6 0 0 1 24 0v6"/>
+<path d="M38 22h24v88h-24z"/>
+<path d="M50 32v2l-2.5 2.5 5 2.5-5 2.5 5 2.5-5 2.5 5 2.5-5 2.5 5 2.5-5 2.5 5 2.5-5 2.5 5 2.5-5 2.5 5 2.5-5 2.5 5 2.5-5 2.5 5 2.5-5 2.5 5 2.5-5 2.5 5 2.5-5 2.5 5 2.5-5 2.5 2.5 2.5v2" stroke-width="1.2"/>
+<path d="M38 110v68h24v-68"/>
+<path d="M38 116h24"/>
+<path d="M40 178v12h20v-12"/>
+</svg>

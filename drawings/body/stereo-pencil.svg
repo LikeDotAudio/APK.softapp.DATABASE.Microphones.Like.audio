@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" data-body="stereo-pencil" data-capsule="50 32" data-axis="0"><title>Stereo pencil microphone (two crossed small-diaphragm capsules on one body, end-address)</title>
+<defs><pattern id="mesh-stereo-pencil" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 0L3 3M3 0L0 3" stroke-width="0.5"/></pattern></defs>
+<g transform="rotate(-45 50 32)">
+<rect x="44" y="15" width="12" height="32" rx="2.5"/>
+<path d="M44 27H56V17.5Q56 15 53.5 15H46.5Q44 15 44 17.5Z" fill="url(#mesh-stereo-pencil)"/>
+</g>
+<g transform="rotate(45 50 32)">
+<rect x="44" y="15" width="12" height="32" rx="2.5"/>
+<path d="M44 27H56V17.5Q56 15 53.5 15H46.5Q44 15 44 17.5Z" fill="url(#mesh-stereo-pencil)"/>
+</g>
+<circle cx="50" cy="32" r="3"/>
+<path d="M46 43V56M54 43V56"/>
+<path d="M36 62Q36 56 42 56H58Q64 56 64 62V174Q64 178 62 180H38Q36 178 36 174Z"/>
+<path d="M36 66H64M36 150H64"/>
+<path d="M42 180V188H58V180"/>
+<path d="M50 188V196"/>
+</svg>

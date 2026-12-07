@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" data-body="vintage" data-capsule="60 60" data-axis="90"><title>Vintage microphone</title><defs><pattern id="mesh-vintage" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0L4 4M4 0L0 4" stroke-width="0.5"/></pattern></defs>
+<ellipse cx="50" cy="60" rx="24" ry="34"/>
+<path d="M50 26A24 34 0 0 1 50 94Z" fill="url(#mesh-vintage)"/>
+<path d="M30 42H50M27 60H50M30 78H50" stroke-width="1"/>
+<path d="M44 94v8h12v-8"/>
+<circle cx="50" cy="106" r="4"/>
+<path d="M50 110V174"/>
+<path d="M22 186Q22 174 50 174Q78 174 78 186Z"/>
+<path d="M78 184Q90 184 90 198"/>
+</svg>

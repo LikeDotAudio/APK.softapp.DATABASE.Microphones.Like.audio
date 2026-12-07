@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" data-body="lavalier" data-capsule="50 30" data-axis="0"><title>Lavalier microphone with tie clip</title>
+<defs><pattern id="mesh-lavalier" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0L4 4M4 0L0 4" stroke-width="0.5"/></pattern></defs>
+<path id="grille-lavalier" d="M36 34V22q0-10 14-10t14 10v12z" fill="url(#mesh-lavalier)"/>
+<path id="capsule-lavalier" d="M36 34v20q0 4 4 4h20q4 0 4-4V34"/>
+<path id="clip-lavalier" d="M64 38h8q4 0 4 4v4q0 4-4 4h-8M72 50l-4 40M76 48l2 42q0 3-3 3h-4q-3 0-3-3"/>
+<path id="relief-lavalier" d="M45 58l2 10h6l2-10"/>
+<path id="cable-lavalier" d="M50 68q0 26-14 44t2 40q12 18 12 32"/>
+<path id="connector-lavalier" d="M45 184h10v10q0 2-2 2h-6q-2 0-2-2z"/>
+</svg>
