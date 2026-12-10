@@ -1,0 +1,5 @@
+{
+  "views": [
+    {"view": "fadersroute", "minModules": 10, "models": ["M470R"]}
+  ]
+}
