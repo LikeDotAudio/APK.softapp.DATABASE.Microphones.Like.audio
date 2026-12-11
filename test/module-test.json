@@ -1,5 +1,5 @@
 {
   "views": [
-    {"view": "fadersroute", "minModules": 10, "models": ["M470R"]}
+    {"view": "fadersroute", "minModules": 9, "models": ["M470R", "M470B"]}
   ]
 }
