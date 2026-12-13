@@ -34,37 +34,34 @@ Other sources:
 The X230 documents are AES working material, transcribed here to make the model
 machine-readable. Every transcribed row carries the workbook row it came from.
 
-## Structure
+## Files
 
-```
-Research/microphones.json            source dataset (~24 MB, 1,983 records)
-Research/microphone.schema.json      what a microphone record is
-Research/rf_component.schema.json    what a wireless system record is
-Research/aes_x230_profile.json       the X230 profile, transcribed
-Research/aes_x230_profile.schema.json    the X230 data model, as a schema
-Research/aes_x230_device.schema.json     one device read against the profile
-Research/audit_report.json           field-presence audit of the scraped pages
-Proposal/AES proposal.md             concept note: an AES directivity-reporting convention
-
-docs/index.html          the browser app — no dependencies, no build step
-docs/css/app.css         every style; the markup carries no <style> of its own
-docs/js/                 ES modules, one job each — the brand tree, the model
-                         list, the device page, the signal chain and its
-                         drawing, gallery, tags, wireless, statistics, X230
-docs/vocabulary.py       every facet, chip, column and band the UI offers
-docs/build_data.py       splits the dataset into the files the app fetches
-docs/build_rf.py         normalises the wireless dataset
-docs/build_x230.py       validates and ships the profile
-docs/x230_read.py        reads each record against the profile
-docs/kits.py             resolves sets (drum packs, matched pairs) to their members
-docs/build_logo.py       draws docs/icon.svg and renders docs/icons/
-docs/fetch_media.py      mirrors the catalogue's images into Media/
-docs/sw.js, docs/manifest.webmanifest, docs/js/install.js
-                         the installable-app half: network-first service worker
-                         and the install offer
-docs/data/               generated — not committed
-Media/<brand>/<model>/   fetched images — not committed
-```
+| File | Job |
+|---|---|
+| `Research/microphones.json` | The source dataset (~24 MB, 1,983 records) |
+| `Research/microphone.schema.json` | What a microphone record is |
+| `Research/rf_component.schema.json` | What a wireless system record is |
+| `Research/aes_x230_profile.json` | The X230 profile, transcribed |
+| `Research/aes_x230_profile.schema.json` | The X230 data model, as a schema |
+| `Research/aes_x230_device.schema.json` | One device read against the profile |
+| `Research/audit_report.json` | The field-presence audit of the scraped pages |
+| `Proposal/AES proposal.md` | Concept note: an AES directivity-reporting convention |
+| `docs/index.html` | The browser app: no dependencies, no build step |
+| `docs/css/app.css` | All the styles; the markup has no `<style>` of its own |
+| `docs/js/` | ES modules, one job each: the brand tree, the model list, the device page, the signal chain and its drawing, gallery, tags, wireless, statistics, X230 |
+| `docs/vocabulary.py` | Each facet, chip, column and band that the UI offers |
+| `docs/build_data.py` | Splits the dataset into the files that the app fetches |
+| `docs/build_rf.py` | Normalises the wireless dataset |
+| `docs/build_x230.py` | Validates and ships the profile |
+| `docs/x230_read.py` | Reads each record against the profile |
+| `docs/kits.py` | Resolves sets (drum packs, matched pairs) to their members |
+| `docs/build_logo.py` | Draws `docs/icon.svg` and renders `docs/icons/` |
+| `docs/fetch_media.py` | Mirrors the images of the catalogue into `Media/` |
+| `docs/sw.js`, `docs/manifest.webmanifest`, `docs/js/install.js` | The installable-app half: the network-first service worker and the install offer |
+| `docs/data/` | Generated; not committed |
+| `Media/<brand>/<model>/` | Fetched images; not committed |
+| `drawings/` | Line drawings of each microphone body and polar pattern, and `render.js`, which puts a pattern on a body ([drawings/README.md](drawings/README.md)). The XTM uses them through its `src/modules/mic-drawings.ts`. |
+| `test/module-test.json` | The view and the models that `tools/module-test.mjs` of the XTM checks |
 
 The app ships no vocabulary of its own. Filter chips, dropdown options, table
 columns, CSV columns, chart series and score bands all come from
