@@ -4,7 +4,7 @@
 Runs every record of Research/microphones.json through drawings/drawings.json (the same rules render.js
 evaluates; this is a Python port of bodyOf / patternsOf) and reports how many records land on each body
 and each pattern, plus anything that maps to nothing: a record with no body, a pattern_icons string missing
-from patterns.names, or a body / pattern name with no SVG file in drawings/body or drawings/pattern.
+from patterns.names, or a body / pattern name with no SVG (Scalable Vector Graphics) file in drawings/body or drawings/pattern.
 
 Reads:   Research/microphones.json, drawings/drawings.json, drawings/body/*.svg, drawings/pattern/*.svg
 Writes:  nothing (report on stdout)
@@ -25,145 +25,145 @@ CATALOGUE = HERE.parent / "Research" / "microphones.json"
 MAP = HERE / "drawings.json"
 
 
-def field(rec, key):
+def field(record, key):
     if "." in key:
-        v = rec
+        value = record
         for part in key.split("."):
-            v = v.get(part) if isinstance(v, dict) else None
-        return v
-    return (rec.get("classification") or {}).get(key)
+            value = value.get(part) if isinstance(value, dict) else None
+        return value
+    return (record.get("classification") or {}).get(key)
 
 
-def eq(value, want):
+def equals(value, want):
     if isinstance(want, list):
-        return any(eq(value, w) for w in want)
+        return any(equals(value, wanted) for wanted in want)
     if isinstance(value, list):
         return want in value
     return value == want
 
 
-def matches(rec, when):
+def matches(record, when):
     for key, want in when.items():
         if key == "not":
-            if matches(rec, want):
+            if matches(record, want):
                 return False
             continue
         if key.endswith("~"):
-            value = field(rec, key[:-1])
+            value = field(record, key[:-1])
             texts = value if isinstance(value, list) else [value]
-            if not any(t is not None and re.search(want, str(t), re.I) for t in texts):
+            if not any(text is not None and re.search(want, str(text), re.I) for text in texts):
                 return False
             continue
-        if not eq(field(rec, key), want):
+        if not equals(field(record, key), want):
             return False
     return True
 
 
-def body_of(rec, m):
-    for rule in m["bodies"]:
-        if matches(rec, rule.get("when", {})):
+def body_of(record, drawing_map):
+    for rule in drawing_map["bodies"]:
+        if matches(record, rule.get("when", {})):
             return rule["body"]
     return None
 
 
-def patterns_of(rec, m, body=None, unknown=None):
-    p = m["patterns"]
-    body = body or body_of(rec, m)
-    out = []
+def patterns_of(record, drawing_map, body=None, unknown=None):
+    pattern_rules = drawing_map["patterns"]
+    body = body or body_of(record, drawing_map)
+    names_found = []
 
     def add(name):
-        if name not in out:
-            out.append(name)
+        if name not in names_found:
+            names_found.append(name)
 
-    for icon in field(rec, "pattern_icons") or []:
-        names = p["names"].get(icon)
+    for icon in field(record, "pattern_icons") or []:
+        names = pattern_rules["names"].get(icon)
         if names is None:
             if unknown is not None:
                 unknown[icon] += 1
             continue
         if isinstance(names, dict):
             names = names.get(body, names.get("*", []))
-        for n in names:
-            add(n)
-    rules = p.get("byBody", {}).get(body, {})
-    rep = rules.get("replace", {})
-    if rep:
+        for pattern_name in names:
+            add(pattern_name)
+    rules = pattern_rules.get("byBody", {}).get(body, {})
+    replacements = rules.get("replace", {})
+    if replacements:
         replaced = []
-        for n in out:
-            n = rep.get(n, n)
-            if n not in replaced:
-                replaced.append(n)
-        out = replaced
-    for flag in p.get("flags", []):
-        if not matches(rec, flag.get("when", {})):
+        for pattern_name in names_found:
+            pattern_name = replacements.get(pattern_name, pattern_name)
+            if pattern_name not in replaced:
+                replaced.append(pattern_name)
+        names_found = replaced
+    for flag in pattern_rules.get("flags", []):
+        if not matches(record, flag.get("when", {})):
             continue
-        if any(n in out for n in flag.get("ifNone", [])):
+        if any(pattern_name in names_found for pattern_name in flag.get("ifNone", [])):
             continue
-        if "ifFewer" in flag and len(out) >= flag["ifFewer"]:
+        if "ifFewer" in flag and len(names_found) >= flag["ifFewer"]:
             continue
         add(flag["add"])
-    if not out:
-        out = list(rules.get("empty") or p.get("empty") or [])
-    return out
+    if not names_found:
+        names_found = list(rules.get("empty") or pattern_rules.get("empty") or [])
+    return names_found
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--examples", type=int, default=0, help="example records per body")
-    ap.add_argument("--files", action="store_true", help="fail when an SVG is missing")
-    args = ap.parse_args()
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--examples", type=int, default=0, help="example records per body")
+    parser.add_argument("--files", action="store_true", help="fail when an SVG is missing")
+    arguments = parser.parse_args()
 
-    m = json.loads(MAP.read_text())
+    drawing_map = json.loads(MAP.read_text())
     records = json.loads(CATALOGUE.read_text())
     bodies, patterns, unknown = Counter(), Counter(), Counter()
     no_body, examples = [], defaultdict(list)
-    for rec in records:
-        name = (rec.get("identity") or {}).get("full_name") or "?"
-        b = body_of(rec, m)
-        if not b:
+    for record in records:
+        name = (record.get("identity") or {}).get("full_name") or "?"
+        body = body_of(record, drawing_map)
+        if not body:
             no_body.append(name)
             continue
-        bodies[b] += 1
-        examples[b].append(name)
-        for pat in patterns_of(rec, m, b, unknown):
-            patterns[pat] += 1
+        bodies[body] += 1
+        examples[body].append(name)
+        for pattern in patterns_of(record, drawing_map, body, unknown):
+            patterns[pattern] += 1
 
     print(f"{len(records)} records\n\nbodies")
-    for b, n in bodies.most_common():
-        print(f"  {n:5d}  {b}")
-        for ex in examples[b][: args.examples]:
-            print(f"           {ex}")
+    for body, count in bodies.most_common():
+        print(f"  {count:5d}  {body}")
+        for example in examples[body][: arguments.examples]:
+            print(f"           {example}")
     print("\npatterns (records showing each)")
-    for pat, n in patterns.most_common():
-        print(f"  {n:5d}  {pat}")
+    for pattern, count in patterns.most_common():
+        print(f"  {count:5d}  {pattern}")
 
     bad = False
     if no_body:
         bad = True
         print(f"\nNO BODY ({len(no_body)}):")
-        for n in no_body:
-            print("  ", n)
+        for record_name in no_body:
+            print("  ", record_name)
     if unknown:
         bad = True
         print("\nUNMAPPED pattern_icons:")
-        for icon, n in unknown.most_common():
-            print(f"  {n:5d}  {icon!r}")
+        for icon, count in unknown.most_common():
+            print(f"  {count:5d}  {icon!r}")
     # every value the rules may name must have a drawing
-    named_bodies = {r["body"] for r in m["bodies"]}
+    named_bodies = {rule["body"] for rule in drawing_map["bodies"]}
     named_patterns = set()
-    for v in m["patterns"]["names"].values():
-        for lst in (v.values() if isinstance(v, dict) else [v]):
-            named_patterns.update(lst)
-    for r in m["patterns"].get("byBody", {}).values():
-        named_patterns.update(r.get("replace", {}).values())
-        named_patterns.update(r.get("empty", []))
-    named_patterns.update(f["add"] for f in m["patterns"].get("flags", []))
-    named_patterns.update(m["patterns"].get("empty", []))
-    missing = [f"body/{b}.svg" for b in sorted(named_bodies) if not (HERE / "body" / f"{b}.svg").exists()]
-    missing += [f"pattern/{p}.svg" for p in sorted(named_patterns) if not (HERE / "pattern" / f"{p}.svg").exists()]
+    for names in drawing_map["patterns"]["names"].values():
+        for name_list in (names.values() if isinstance(names, dict) else [names]):
+            named_patterns.update(name_list)
+    for body_rules in drawing_map["patterns"].get("byBody", {}).values():
+        named_patterns.update(body_rules.get("replace", {}).values())
+        named_patterns.update(body_rules.get("empty", []))
+    named_patterns.update(flag["add"] for flag in drawing_map["patterns"].get("flags", []))
+    named_patterns.update(drawing_map["patterns"].get("empty", []))
+    missing = [f"body/{body}.svg" for body in sorted(named_bodies) if not (HERE / "body" / f"{body}.svg").exists()]
+    missing += [f"pattern/{pattern}.svg" for pattern in sorted(named_patterns) if not (HERE / "pattern" / f"{pattern}.svg").exists()]
     if missing:
         print("\nno SVG yet:", ", ".join(missing))
-        bad = bad or args.files
+        bad = bad or arguments.files
     print("\nOK" if not bad else "\nFAIL")
     return 1 if bad else 0
 
