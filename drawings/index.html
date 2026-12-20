@@ -51,7 +51,7 @@
 <div id="combos"></div>
 
 <script type="module">
-import { bodyOf, patternsOf, renderMic, renderPatterns, drawRecord } from './render.js';
+import { bodyOf, patternsOf, renderMicrophone, renderPatterns, drawRecord } from './render.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -90,7 +90,7 @@ async function main() {
   const missing = (kind, n) => `<svg viewBox="0 0 100 200"><rect x="10" y="10" width="80" height="180" fill="none" stroke="currentColor" stroke-dasharray="4 4"/></svg>`;
 
   $('bodies').innerHTML = bodyNames.map((b) => fig(
-    bodySvg[b] ? renderMic(bodySvg[b], null, { title: b }) : missing('body', b),
+    bodySvg[b] ? renderMicrophone(bodySvg[b], null, { title: b }) : missing('body', b),
     `${esc(b)} <span class="n">${perBody.get(b) || 0}</span>`)).join('');
 
   $('patterns').innerHTML = patterns.map((p) => fig(
@@ -101,7 +101,7 @@ async function main() {
     const pats = patterns.filter((p) => perPair.has(`${b}|${p}`)).sort((x, y) => perPair.get(`${b}|${y}`) - perPair.get(`${b}|${x}`));
     if (!bodySvg[b]) return '';
     return `<h3>${esc(b)}</h3><div class="grid">` + pats.map((p) => fig(
-      patSvg[p] ? renderMic(bodySvg[b], patSvg[p]) : renderMic(bodySvg[b], null),
+      patSvg[p] ? renderMicrophone(bodySvg[b], patSvg[p]) : renderMicrophone(bodySvg[b], null),
       `${esc(p)} <span class="n">${perPair.get(`${b}|${p}`)}</span>`)).join('') + '</div>';
   }).join('');
 

@@ -84,6 +84,6 @@ The bodies:
 
 ### Composite — `render.js`
 
-`renderMic(bodySvg, patternSvg, opts)` returns one SVG: the pattern centred on `data-capsule`, turned to
+`renderMicrophone(bodySvg, patternSvg, opts)` returns one SVG: the pattern centred on `data-capsule`, turned to
 `data-axis`, scaled to the body, behind the body's lines. `bodyOf(record)` and `patternsOf(record)` read a
 `Research/microphones.json` record through `drawings.json`.
