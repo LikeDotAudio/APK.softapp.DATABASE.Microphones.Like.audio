@@ -4,35 +4,35 @@
  * Which curves make up which button is data (config.json -> patterns[].icon);
  * this module only knows how to draw them. */
 
-const TAU = Math.PI * 2;
+const FULL_TURN = Math.PI * 2;
 
 export const SHAPES = {
   omni: () => 1,
-  cardioid: (t) => 0.5 * (1 + Math.cos(t)),
-  wide: (t) => 0.7 + 0.3 * Math.cos(t),
-  super: (t) => Math.abs(0.37 + 0.63 * Math.cos(t)),
-  hyper: (t) => Math.abs(0.25 + 0.75 * Math.cos(t)),
-  fig8: (t) => Math.abs(Math.cos(t)),
-  shotgun: (t) =>
-    Math.pow(Math.max(Math.cos(t), 0), 5) + 0.14 * Math.pow(Math.max(-Math.cos(t), 0), 3),
+  cardioid: (angle) => 0.5 * (1 + Math.cos(angle)),
+  wide: (angle) => 0.7 + 0.3 * Math.cos(angle),
+  super: (angle) => Math.abs(0.37 + 0.63 * Math.cos(angle)),
+  hyper: (angle) => Math.abs(0.25 + 0.75 * Math.cos(angle)),
+  fig8: (angle) => Math.abs(Math.cos(angle)),
+  shotgun: (angle) =>
+    Math.pow(Math.max(Math.cos(angle), 0), 5) + 0.14 * Math.pow(Math.max(-Math.cos(angle), 0), 3),
 };
 
-export function polarPath(r, opt) {
-  const { rot = 0, scale = 1, steps = 120 } = opt || {};
-  let d = "";
-  for (let i = 0; i <= steps; i++) {
-    const t = (i / steps) * TAU;
-    const rad = Math.max(0, r(t - rot)) * 11 * scale;
-    const x = 12 + rad * Math.sin(t);
-    const y = 12 - rad * Math.cos(t);
-    d += (i ? "L" : "M") + x.toFixed(2) + " " + y.toFixed(2);
+export function polarPath(response, options) {
+  const { rot = 0, scale = 1, steps = 120 } = options || {};
+  let pathData = "";
+  for (let step = 0; step <= steps; step++) {
+    const angle = (step / steps) * FULL_TURN;
+    const radius = Math.max(0, response(angle - rot)) * 11 * scale;
+    const horizontal = 12 + radius * Math.sin(angle);
+    const vertical = 12 - radius * Math.cos(angle);
+    pathData += (step ? "L" : "M") + horizontal.toFixed(2) + " " + vertical.toFixed(2);
   }
-  return d + "Z";
+  return pathData + "Z";
 }
 
 /* Some buttons stand for something that has no polar pattern at all — a
    wireless system carries a radio, not a capsule, so there is no curve to plot.
-   Those name a glyph in config instead of a set of curves. */
+   Those name a glyph in config.json instead of a set of curves. */
 export const GLYPHS = {
   all:
     '<circle class="fillp" cx="8" cy="8" r="2.4"/>' +
@@ -98,15 +98,15 @@ export const GLYPHS = {
     '<path class="strokep" d="M18 6L6 18M6 6l12 12"/>',
 };
 
-/* `curves` comes straight from config: [{shape, rot, scale, stroke}, …], or a
+/* `curves` comes straight from config.json: [{shape, rot, scale, stroke}, …], or a
    glyph name when the button is not a pattern. */
 export function iconSvg(curves, glyph) {
   const paths = glyph
     ? (GLYPHS[glyph] || "")
     : (curves || [])
-      .filter((c) => SHAPES[c.shape])
-      .map((c) => '<path class="' + (c.stroke ? "strokep" : "fillp") + '" d="' +
-        polarPath(SHAPES[c.shape], c) + '"/>')
+      .filter((curve) => SHAPES[curve.shape])
+      .map((curve) => '<path class="' + (curve.stroke ? "strokep" : "fillp") + '" d="' +
+        polarPath(SHAPES[curve.shape], curve) + '"/>')
       .join("");
   return '<svg viewBox="0 0 24 24" aria-hidden="true">' + paths + "</svg>";
 }

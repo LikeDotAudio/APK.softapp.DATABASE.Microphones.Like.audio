@@ -7,8 +7,8 @@
  * appear in Browse alongside each vendor's microphones; this is the RF-shaped
  * way in. */
 
-import { $, el } from "./dom.js";
-import { cfg, usable } from "./config.js";
+import { $, element } from "./dom.js";
+import { currentConfiguration, usable } from "./config.js";
 import { ensureRf } from "./data.js";
 import { go } from "./hash.js";
 import { state } from "./state.js";
@@ -26,7 +26,7 @@ function inSegment(rec, seg) {
 
 export function rfRows() {
   const q = state.rfQuery;
-  const seg = (cfg().rfSpectrum || []).find((s) => s.key === state.rfSpectrum);
+  const seg = (currentConfiguration().rfSpectrum || []).find((s) => s.key === state.rfSpectrum);
   const rows = (state.rf || []).filter((r) => {
     if (state.rfBand !== "all" && !r.classification.bands.includes(state.rfBand)) return false;
     if (!inSegment(r, seg)) return false;
@@ -52,11 +52,11 @@ export function rfRows() {
 
 /* A coverage bar placing the system on the spectrum the whole dataset spans. */
 function coverageBar(rec, lo, hi) {
-  const track = el("div", "rftrack");
+  const track = element("div", "rftrack");
   const span = hi - lo || 1;
   for (const r of rec.rf.ranges) {
     if (r.start_mhz == null || r.end_mhz == null) continue;
-    const seg = el("b");
+    const seg = element("b");
     seg.style.left = (((r.start_mhz - lo) / span) * 100).toFixed(2) + "%";
     seg.style.width = Math.max(0.4, ((r.end_mhz - r.start_mhz) / span) * 100).toFixed(2) + "%";
     seg.title = r.name + " · " + mhz(r.start_mhz) + "–" + mhz(r.end_mhz) + " MHz";
@@ -71,10 +71,10 @@ export function renderRfView() {
   if (!state.rf) {
     $("rfStat").textContent = "";
     host.innerHTML = "";
-    host.appendChild(el("div", "empty", "Loading wireless systems…"));
+    host.appendChild(element("div", "empty", "Loading wireless systems…"));
     ensureRf().then(renderRfView).catch((err) => {
       host.innerHTML = "";
-      const slot = el("div", "empty");
+      const slot = element("div", "empty");
       host.appendChild(slot);
       if (!problemInto(slot, err, { subject: "data/rf.json", onRetry: renderRfView })) slot.textContent = "Could not load data/rf.json — " + err.message;
     });
@@ -90,7 +90,7 @@ export function renderRfView() {
 
   host.innerHTML = "";
   if (!rows.length) {
-    host.appendChild(el("div", "empty", "No wireless system matches those filters"));
+    host.appendChild(element("div", "empty", "No wireless system matches those filters"));
     return;
   }
 
@@ -101,27 +101,27 @@ export function renderRfView() {
   const lo = Math.min(...starts), hi = Math.max(...ends);
   $("rfAxis").innerHTML = "";
   for (const t of [lo, lo + (hi - lo) / 4, lo + (hi - lo) / 2, lo + (3 * (hi - lo)) / 4, hi]) {
-    $("rfAxis").appendChild(el("span", null, Math.round(t) + " MHz"));
+    $("rfAxis").appendChild(element("span", null, Math.round(t) + " MHz"));
   }
 
   const frag = document.createDocumentFragment();
   for (const rec of rows) {
-    const card = el("div", "rfcard");
+    const card = element("div", "rfcard");
     card.dataset.brand = rec.source.brand_slug;
     card.dataset.slug = rec.source.model_slug;
 
-    const head = el("div", "rfhead");
+    const head = element("div", "rfhead");
     head.append(
-      el("span", "rfbrand", rec.identity.manufacturer),
-      el("span", "rfmodel", rec.identity.model));
-    for (const b of rec.classification.bands) head.appendChild(el("span", "tag", b));
-    head.appendChild(el("span", "tag", rec.rf.range_count + " range" +
+      element("span", "rfbrand", rec.identity.manufacturer),
+      element("span", "rfmodel", rec.identity.model));
+    for (const b of rec.classification.bands) head.appendChild(element("span", "tag", b));
+    head.appendChild(element("span", "tag", rec.rf.range_count + " range" +
       (rec.rf.range_count === 1 ? "" : "s")));
     if (rec.rf.presets.max != null) {
-      head.appendChild(el("span", "tag", rec.rf.presets.max.toLocaleString() + " presets"));
+      head.appendChild(element("span", "tag", rec.rf.presets.max.toLocaleString() + " presets"));
     }
 
-    const cov = el("div", "rfcov", mhz(rec.rf.coverage.start_mhz) + " – " +
+    const cov = element("div", "rfcov", mhz(rec.rf.coverage.start_mhz) + " – " +
       mhz(rec.rf.coverage.end_mhz) + " MHz  ·  " +
       mhz(rec.rf.coverage.tunable_mhz) + " MHz tunable");
 
@@ -133,16 +133,16 @@ export function renderRfView() {
 }
 
 export function renderRfControls() {
-  const c = cfg();
+  const c = currentConfiguration();
   const bar = $("rfFilters");
   if (bar.dataset.built) return;
   bar.dataset.built = "1";
 
   const mk = (id, options, onPick) => {
-    const s = el("select");
+    const s = element("select");
     s.id = id;
     for (const o of usable(options)) {
-      const n = el("option", null, o.count != null && o.key !== "all"
+      const n = element("option", null, o.count != null && o.key !== "all"
         ? o.label + " (" + o.count + ")" : o.label);
       n.value = o.key;
       s.appendChild(n);
@@ -152,7 +152,7 @@ export function renderRfControls() {
     return s;
   };
 
-  const q = el("input");
+  const q = element("input");
   q.type = "search";
   q.id = "rfSearch";
   q.placeholder = "Filter by make, model or range…";

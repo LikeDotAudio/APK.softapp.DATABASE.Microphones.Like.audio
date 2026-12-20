@@ -1,24 +1,24 @@
 /* Chart primitives for the statistics view: horizontal bars, stacked bars,
  * histograms, and the shared hover tooltip. No knowledge of microphones. */
 
-import { $, el, esc } from "./dom.js";
+import { $, element, escapeHtml } from "./dom.js";
 
-export const countBy = (rows, fn) => {
-  const c = new Map();
-  for (const r of rows) {
-    for (const k of [].concat(fn(r))) {
-      if (k == null) continue;
-      c.set(k, (c.get(k) || 0) + 1);
+export const countBy = (rows, keysOf) => {
+  const counts = new Map();
+  for (const row of rows) {
+    for (const key of [].concat(keysOf(row))) {
+      if (key == null) continue;
+      counts.set(key, (counts.get(key) || 0) + 1);
     }
   }
-  return [...c.entries()].sort((a, b) => b[1] - a[1]);
+  return [...counts.entries()].sort((first, second) => second[1] - first[1]);
 };
 
-export function median(nums) {
-  if (!nums.length) return null;
-  const s = nums.slice().sort((a, b) => a - b);
-  const mid = s.length >> 1;
-  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+export function median(numbers) {
+  if (!numbers.length) return null;
+  const sorted = numbers.slice().sort((first, second) => first - second);
+  const middle = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 /* ------------------------------------------------------------ chart pieces */
 export function tooltipFor(node, html) {
@@ -27,73 +27,73 @@ export function tooltipFor(node, html) {
     tip.innerHTML = html;
     tip.hidden = false;
   });
-  node.addEventListener("mousemove", (e) => {
+  node.addEventListener("mousemove", (mouseEvent) => {
     const tip = $("tip");
     const pad = 14;
-    const w = tip.offsetWidth, h = tip.offsetHeight;
-    tip.style.left = Math.min(e.clientX + pad, innerWidth - w - 8) + "px";
-    tip.style.top = Math.max(8, e.clientY - h - pad) + "px";
+    const tipWidth = tip.offsetWidth, tipHeight = tip.offsetHeight;
+    tip.style.left = Math.min(mouseEvent.clientX + pad, innerWidth - tipWidth - 8) + "px";
+    tip.style.top = Math.max(8, mouseEvent.clientY - tipHeight - pad) + "px";
   });
   node.addEventListener("mouseleave", () => { $("tip").hidden = true; });
 }
 
 /* rows: [{label, value, css?, onClick?, tip?}] */
-export function hbars(rows, opt) {
-  const { labelWidth = 122, total = null, max = null } = opt || {};
-  const top = max != null ? max : Math.max(1, ...rows.map((r) => r.value));
-  const box = el("div", "rows");
+export function hbars(rows, options) {
+  const { labelWidth = 122, total = null, max: largest = null } = options || {};
+  const top = largest != null ? largest : Math.max(1, ...rows.map((row) => row.value));
+  const box = element("div", "rows");
   box.style.setProperty("--labelw", labelWidth + "px");
-  for (const r of rows) {
-    const line = el("div", "row");
-    const lab = el("div", "rl" + (r.onClick ? " link" : ""), r.label);
-    lab.title = r.label;
-    if (r.onClick) lab.addEventListener("click", r.onClick);
+  for (const row of rows) {
+    const line = element("div", "row");
+    const labelCell = element("div", "rl" + (row.onClick ? " link" : ""), row.label);
+    labelCell.title = row.label;
+    if (row.onClick) labelCell.addEventListener("click", row.onClick);
 
-    const track = el("div", "track");
-    const fill = el("b");
-    fill.style.width = (r.value / top * 100).toFixed(2) + "%";
-    fill.style.background = r.css || "var(--s1)";
+    const track = element("div", "track");
+    const fill = element("b");
+    fill.style.width = (row.value / top * 100).toFixed(2) + "%";
+    fill.style.background = row.css || "var(--s1)";
     track.appendChild(fill);
-    tooltipFor(track, r.tip || ("<b>" + esc(r.label) + "</b><br><span class='tv'>" +
-      r.value.toLocaleString() + (total ? " · " + (r.value / total * 100).toFixed(1) + "%" : "") + "</span>"));
+    tooltipFor(track, row.tip || ("<b>" + escapeHtml(row.label) + "</b><br><span class='tv'>" +
+      row.value.toLocaleString() + (total ? " · " + (row.value / total * 100).toFixed(1) + "%" : "") + "</span>"));
 
-    const val = el("div", "rv", r.value.toLocaleString());
-    if (total) val.appendChild(el("small", null, "  " + (r.value / total * 100).toFixed(1) + "%"));
+    const valueCell = element("div", "rv", row.value.toLocaleString());
+    if (total) valueCell.appendChild(element("small", null, "  " + (row.value / total * 100).toFixed(1) + "%"));
 
-    line.append(lab, track, val);
+    line.append(labelCell, track, valueCell);
     box.appendChild(line);
   }
   return box;
 }
 
 /* rows: [{label, parts:[{key,label,value,css}], total, onClick?}] */
-export function stackedBars(rows, opt) {
-  const { labelWidth = 150 } = opt || {};
-  const top = Math.max(1, ...rows.map((r) => r.total));
-  const box = el("div", "rows");
+export function stackedBars(rows, options) {
+  const { labelWidth = 150 } = options || {};
+  const top = Math.max(1, ...rows.map((row) => row.total));
+  const box = element("div", "rows");
   box.style.setProperty("--labelw", labelWidth + "px");
-  for (const r of rows) {
-    const line = el("div", "row");
-    const lab = el("div", "rl link", r.label);
-    lab.title = r.label;
-    if (r.onClick) lab.addEventListener("click", r.onClick);
+  for (const row of rows) {
+    const line = element("div", "row");
+    const labelCell = element("div", "rl link", row.label);
+    labelCell.title = row.label;
+    if (row.onClick) labelCell.addEventListener("click", row.onClick);
 
-    const track = el("div", "track");
-    track.style.width = (r.total / top * 100).toFixed(2) + "%";
-    for (const p of r.parts) {
-      if (!p.value) continue;
-      const seg = el("b");
-      seg.style.flex = p.value + " 0 0";
-      seg.style.background = p.css;
-      tooltipFor(seg, "<b>" + esc(r.label) + "</b><br><span class='tv'>" + esc(p.label) + ": " +
-        p.value + " of " + r.total + " · " + (p.value / r.total * 100).toFixed(0) + "%</span>");
-      track.appendChild(seg);
+    const track = element("div", "track");
+    track.style.width = (row.total / top * 100).toFixed(2) + "%";
+    for (const part of row.parts) {
+      if (!part.value) continue;
+      const segment = element("b");
+      segment.style.flex = part.value + " 0 0";
+      segment.style.background = part.css;
+      tooltipFor(segment, "<b>" + escapeHtml(row.label) + "</b><br><span class='tv'>" + escapeHtml(part.label) + ": " +
+        part.value + " of " + row.total + " · " + (part.value / row.total * 100).toFixed(0) + "%</span>");
+      track.appendChild(segment);
     }
-    const wrap = el("div");
+    const wrap = element("div");
     wrap.style.cssText = "display:flex";
     wrap.appendChild(track);
 
-    line.append(lab, wrap, el("div", "rv", String(r.total)));
+    line.append(labelCell, wrap, element("div", "rv", String(row.total)));
     box.appendChild(line);
   }
   return box;
@@ -101,41 +101,41 @@ export function stackedBars(rows, opt) {
 
 /* bins: [{label, value}] */
 export function histogram(bins) {
-  const top = Math.max(1, ...bins.map((b) => b.value));
-  const wrap = el("div");
-  const plot = el("div", "hist");
-  for (const b of bins) {
-    const col = el("div", "col");
-    col.appendChild(el("em", null, b.value.toLocaleString()));
-    const bar = el("b");
-    bar.style.height = (b.value / top * 100).toFixed(1) + "%";
-    col.appendChild(bar);
-    tooltipFor(col, "<b>" + esc(b.label) + "</b><br><span class='tv'>" + b.value.toLocaleString() + " mics</span>");
-    plot.appendChild(col);
+  const top = Math.max(1, ...bins.map((bin) => bin.value));
+  const wrap = element("div");
+  const plot = element("div", "hist");
+  for (const bin of bins) {
+    const column = element("div", "col");
+    column.appendChild(element("em", null, bin.value.toLocaleString()));
+    const bar = element("b");
+    bar.style.height = (bin.value / top * 100).toFixed(1) + "%";
+    column.appendChild(bar);
+    tooltipFor(column, "<b>" + escapeHtml(bin.label) + "</b><br><span class='tv'>" + bin.value.toLocaleString() + " mics</span>");
+    plot.appendChild(column);
   }
-  const axis = el("div", "histx");
-  bins.forEach((b) => axis.appendChild(el("span", null, b.label)));
+  const axis = element("div", "histx");
+  bins.forEach((bin) => axis.appendChild(element("span", null, bin.label)));
   wrap.append(plot, axis);
   return wrap;
 }
 
 export function figure(title, note, body, wide) {
-  const f = el("figure", "fig" + (wide ? " wide" : ""));
-  f.appendChild(el("figcaption", null, title));
-  if (note) f.appendChild(el("div", "note", note));
-  f.appendChild(body);
-  return f;
+  const figureElement = element("figure", "fig" + (wide ? " wide" : ""));
+  figureElement.appendChild(element("figcaption", null, title));
+  if (note) figureElement.appendChild(element("div", "note", note));
+  figureElement.appendChild(body);
+  return figureElement;
 }
 
 export function legendFor(series) {
-  const lg = el("div", "legend");
-  for (const s of series) {
-    const item = el("span");
-    const sw = el("i");
-    sw.style.background = s.css;
-    item.append(sw, document.createTextNode(s.label));
-    lg.appendChild(item);
+  const legend = element("div", "legend");
+  for (const seriesEntry of series) {
+    const item = element("span");
+    const swatch = element("i");
+    swatch.style.background = seriesEntry.css;
+    item.append(swatch, document.createTextNode(seriesEntry.label));
+    legend.appendChild(item);
   }
-  return lg;
+  return legend;
 }
 

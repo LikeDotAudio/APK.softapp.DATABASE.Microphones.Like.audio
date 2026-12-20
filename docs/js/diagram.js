@@ -6,8 +6,8 @@
  * record. This module only lays out and paints what it is handed, which is why
  * the drawing under one mic differs from the next. */
 
-import { cfg } from "./config.js";
-import { el } from "./dom.js";
+import { currentConfiguration } from "./config.js";
+import { element } from "./dom.js";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -29,7 +29,7 @@ const ROW_GAP = 26;      // between parallel signal paths
 const SUB_GAP = 12;      // between the diaphragms stacked in one column
 
 const flowColor = (flow) => {
-  const f = (cfg().chainFlows || []).find((x) => x.key === flow);
+  const f = (currentConfiguration().chainFlows || []).find((x) => x.key === flow);
   return f ? f.css : "var(--muted)";
 };
 
@@ -287,7 +287,7 @@ export function drawDiagram(chain) {
     });
   });
 
-  const wrap = el("div", "dgwrap");
+  const wrap = element("div", "dgwrap");
   wrap.appendChild(svg);
   return wrap;
 }
@@ -298,11 +298,11 @@ export function drawLegend(chain) {
     ...chain.blocks.map((b) => b.flow),
     ...chain.feeds.map((f) => f.flow),
   ]);
-  const lg = el("div", "dglegend");
-  for (const f of cfg().chainFlows || []) {
+  const lg = element("div", "dglegend");
+  for (const f of currentConfiguration().chainFlows || []) {
     if (!used.has(f.key)) continue;
-    const item = el("span");
-    const sw = el("i");
+    const item = element("span");
+    const sw = element("i");
     sw.style.background = f.css;
     item.append(sw, document.createTextNode(f.label));
     lg.appendChild(item);
@@ -313,36 +313,36 @@ export function drawLegend(chain) {
 /* Everything the drawing was built from, block by block. This is the point of
    the exercise: no box appears that can't be pointed back at a field. */
 export function drawDetails(chain) {
-  const table = el("table", "dgdetail");
-  const head = el("tr");
-  ["Block", "Shown", "From"].forEach((h) => head.appendChild(el("th", null, h)));
+  const table = element("table", "dgdetail");
+  const head = element("tr");
+  ["Block", "Shown", "From"].forEach((h) => head.appendChild(element("th", null, h)));
   table.appendChild(head);
 
   const rows = [...chain.blocks, ...((chain.split && chain.split.notes) || []), ...chain.feeds];
   for (const b of rows) {
     const detail = b.detail.length ? b.detail : [["—", "—"]];
     detail.forEach(([field, value], i) => {
-      const tr = el("tr");
+      const tr = element("tr");
       if (i === 0) {
-        const th = el("td", "dgb", b.label);
+        const th = element("td", "dgb", b.label);
         th.rowSpan = detail.length;
         tr.appendChild(th);
-        const shown = el("td", "dgs", b.lines.join(" / ") || "—");
+        const shown = element("td", "dgs", b.lines.join(" / ") || "—");
         shown.rowSpan = detail.length;
         tr.appendChild(shown);
       }
-      const src = el("td", "dgf");
-      src.appendChild(el("code", null, field));
+      const src = element("td", "dgf");
+      src.appendChild(element("code", null, field));
       if (value != null && value !== field) {
         src.appendChild(document.createTextNode("  "));
-        src.appendChild(el("span", "dgv", String(value)));
+        src.appendChild(element("span", "dgv", String(value)));
       }
       tr.appendChild(src);
       table.appendChild(tr);
     });
   }
 
-  const wrap = el("div", "tablewrap");
+  const wrap = element("div", "tablewrap");
   wrap.appendChild(table);
   return wrap;
 }

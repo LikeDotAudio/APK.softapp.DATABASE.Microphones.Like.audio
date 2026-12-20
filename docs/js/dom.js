@@ -1,49 +1,49 @@
-/* Small DOM and formatting helpers shared by every view. */
+/* Small DOM (Document Object Model) and formatting helpers shared by every view. */
 
 export const $ = (id) => document.getElementById(id);
 
-export const el = (tag, cls, text) => {
-  const n = document.createElement(tag);
-  if (cls) n.className = cls;
-  if (text != null) n.textContent = text;
-  return n;
+export const element = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
 };
 
-export const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
-  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+export const escapeHtml = (text) => String(text == null ? "" : text).replace(/[&<>"']/g, (character) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character]));
 
-export const has = (v) => v !== null && v !== undefined && v !== "" &&
-  !(Array.isArray(v) && !v.length) &&
-  !(typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length);
+export const has = (value) => value !== null && value !== undefined && value !== "" &&
+  !(Array.isArray(value) && !value.length) &&
+  !(typeof value === "object" && !Array.isArray(value) && !Object.keys(value).length);
 
-export const money = (n) =>
-  n == null ? null : "$" + Number(n).toLocaleString(undefined, { maximumFractionDigits: 0 });
+export const money = (amount) =>
+  amount == null ? null : "$" + Number(amount).toLocaleString(undefined, { maximumFractionDigits: 0 });
 
-export const num = (n, unit) =>
-  n == null ? null : (+n).toLocaleString(undefined, { maximumFractionDigits: 2 }) + (unit || "");
+export const formatNumber = (number, unit) =>
+  number == null ? null : (+number).toLocaleString(undefined, { maximumFractionDigits: 2 }) + (unit || "");
 
-export const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+export const cap = (text) => (text ? text.charAt(0).toUpperCase() + text.slice(1) : text);
 
 /* Follow a dotted path into a record, giving up quietly if it runs out. */
-export function dig(obj, path) {
-  let cur = obj;
+export function dig(record, path) {
+  let current = record;
   for (const part of path.split(".")) {
-    if (cur == null || typeof cur !== "object") return undefined;
-    cur = cur[part];
+    if (current == null || typeof current !== "object") return undefined;
+    current = current[part];
   }
-  return cur;
+  return current;
 }
 
-/* Fill a <select> from a config vocabulary of {key, label, count}. */
-export function fillSelect(sel, options, opt) {
-  const { showCounts = false, skipEmpty = true } = opt || {};
-  sel.innerHTML = "";
-  for (const o of options) {
-    if (skipEmpty && o.count === 0) continue;
-    const n = el("option", null, showCounts && o.count != null && o.count > 0
-      ? o.label + " (" + o.count.toLocaleString() + ")"
-      : o.label);
-    n.value = o.key;
-    sel.appendChild(n);
+/* Fill a <select> from a config.json vocabulary of {key, label, count}. */
+export function fillSelect(select, options, settings) {
+  const { showCounts = false, skipEmpty = true } = settings || {};
+  select.innerHTML = "";
+  for (const option of options) {
+    if (skipEmpty && option.count === 0) continue;
+    const optionElement = element("option", null, showCounts && option.count != null && option.count > 0
+      ? option.label + " (" + option.count.toLocaleString() + ")"
+      : option.label);
+    optionElement.value = option.key;
+    select.appendChild(optionElement);
   }
 }

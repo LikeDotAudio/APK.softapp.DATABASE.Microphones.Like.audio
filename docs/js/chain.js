@@ -12,8 +12,8 @@
  * block has nothing to show and an optional block is dropped, which is what
  * makes each drawing specific: a mic with no pad gets no attenuator. */
 
-import { cfg } from "./config.js";
-import { cap, num } from "./dom.js";
+import { currentConfiguration } from "./config.js";
+import { cap, formatNumber } from "./dom.js";
 
 const first = (v) => (Array.isArray(v) ? v[0] : v);
 const clean = (s) => (s == null || s === "" || s === "n/a" ? null : String(s));
@@ -127,14 +127,14 @@ const EXTRACTORS = {
         ? patterns.length + " patterns"
         : patterns[0]);
     }
-    if (dia) lines.push(num(dia, " mm"));
+    if (dia) lines.push(formatNumber(dia, " mm"));
 
     const detail = [["classification.transducer_type", cls.transducer_type]];
     if (patterns.length) detail.push(["specifications.pickup_patterns[].pattern", patterns.join(", ")]);
     if (capsule.diaphragm_diameter_mm) {
-      detail.push(["specifications.capsule.diaphragm_diameter_mm", num(capsule.diaphragm_diameter_mm, " mm")]);
+      detail.push(["specifications.capsule.diaphragm_diameter_mm", formatNumber(capsule.diaphragm_diameter_mm, " mm")]);
     } else if (capsule.capsule_diameter_mm) {
-      detail.push(["specifications.capsule.capsule_diameter_mm", num(capsule.capsule_diameter_mm, " mm")]);
+      detail.push(["specifications.capsule.capsule_diameter_mm", formatNumber(capsule.capsule_diameter_mm, " mm")]);
     }
     if (cls.form_factor) detail.push(["classification.form_factor", cls.form_factor]);
     return { lines, detail };
@@ -212,8 +212,8 @@ const EXTRACTORS = {
     }
     const z = mic.specifications.impedance || {};
     if (z.ohms != null) {
-      lines.push(num(z.ohms, " Ω"));
-      detail.push(["specifications.impedance.ohms", num(z.ohms, " Ω")]);
+      lines.push(formatNumber(z.ohms, " Ω"));
+      detail.push(["specifications.impedance.ohms", formatNumber(z.ohms, " Ω")]);
     } else if (clean(z.raw)) {
       lines.push(z.raw);
       detail.push(["specifications.impedance.raw", z.raw]);
@@ -342,7 +342,7 @@ const EXTRACTORS = {
 export function buildChain(rec) {
   const isRf = rec.classification && rec.classification.kind === "rf";
   const kind = isRf ? "rf" : "mic";
-  const spec = isRf ? cfg().rfChain : cfg().micChain;
+  const spec = isRf ? currentConfiguration().rfChain : currentConfiguration().micChain;
   const blocks = [];
 
   for (const def of spec) {
@@ -360,7 +360,7 @@ export function buildChain(rec) {
   }
 
   const feeds = [];
-  for (const def of cfg().chainFeeds) {
+  for (const def of currentConfiguration().chainFeeds) {
     if (def.kinds && !def.kinds.includes(kind)) continue;
     if (!blocks.some((b) => b.key === def.into)) continue;
     const fn = EXTRACTORS[def.source];
@@ -383,7 +383,7 @@ export function buildChain(rec) {
 function splitFor(mic, blocks) {
   const found = splitOf(mic);
   if (!found) return null;
-  const words = (key) => (cfg().chainSplits || []).find((s) => s.key === key);
+  const words = (key) => (currentConfiguration().chainSplits || []).find((s) => s.key === key);
   const body = blocks.filter((b) => !b.terminal);
   if (!body.length) return null;          // nothing to run in parallel
 

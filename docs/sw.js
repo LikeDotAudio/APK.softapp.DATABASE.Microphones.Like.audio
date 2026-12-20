@@ -31,43 +31,43 @@ const SHELL = [
   "./manifest.webmanifest",
 ];
 
-self.addEventListener("install", (e) => {
-  e.waitUntil(
+self.addEventListener("install", (installEvent) => {
+  installEvent.waitUntil(
     caches.open(CACHE)
       // addAll is all-or-nothing; one 404 would leave the worker uninstalled,
       // so each file is allowed to fail on its own.
-      .then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {}))))
+      .then((cache) => Promise.all(SHELL.map((url) => cache.add(url).catch(() => {}))))
       .then(() => self.skipWaiting())
   );
 });
 
-self.addEventListener("activate", (e) => {
-  e.waitUntil(
+self.addEventListener("activate", (activateEvent) => {
+  activateEvent.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
 
-self.addEventListener("fetch", (e) => {
-  const req = e.request;
-  if (req.method !== "GET") return;
-  if (new URL(req.url).origin !== location.origin) return;
+self.addEventListener("fetch", (fetchEvent) => {
+  const request = fetchEvent.request;
+  if (request.method !== "GET") return;
+  if (new URL(request.url).origin !== location.origin) return;
 
-  e.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
+  fetchEvent.respondWith(
+    fetch(request)
+      .then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(request, copy));
         }
-        return res;
+        return response;
       })
       .catch(() =>
-        caches.match(req).then((hit) =>
+        caches.match(request).then((hit) =>
           // A navigation to any route is still the same single page, so an
           // offline deep link lands on the app rather than a browser error.
-          hit || (req.mode === "navigate" ? caches.match("./index.html") : undefined)
+          hit || (request.mode === "navigate" ? caches.match("./index.html") : undefined)
         )
       )
   );

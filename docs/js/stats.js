@@ -3,18 +3,18 @@
  *
  * The series, colours, histogram bins and charted flags all come from config. */
 
-import { $, cap, el, money } from "./dom.js";
-import { cfg } from "./config.js";
+import { $, cap, element, money } from "./dom.js";
+import { currentConfiguration } from "./config.js";
 import { allModels } from "./data.js";
 import { countBy, figure, hbars, histogram, legendFor, median, stackedBars } from "./charts.js";
 import { buildExplorer } from "./explorer.js";
 import { patterns } from "./patterns.js";
 import { state } from "./state.js";
 
-const typeColor = (t) => (cfg().typeColors || {})[t || "unknown"] || "var(--faint)";
+const typeColor = (t) => (currentConfiguration().typeColors || {})[t || "unknown"] || "var(--faint)";
 
 /* Types outside the named series fold into one "other" slot. */
-const typeBucket = (t) => (cfg().typeSeriesKeys.includes(t) ? t : "other");
+const typeBucket = (t) => (currentConfiguration().typeSeriesKeys.includes(t) ? t : "other");
 
 /* Does a model row carry the flag this attribute describes? */
 function attrHit(attr, r) {
@@ -26,7 +26,7 @@ function attrHit(attr, r) {
 export function renderStats() {
   const host = $("stats");
   host.innerHTML = "";
-  const wrap = el("div", "statswrap");
+  const wrap = element("div", "statswrap");
   const rows = allModels();
   const n = rows.length;
 
@@ -35,14 +35,14 @@ export function renderStats() {
   const years = rows.filter((r) => r.year).map((r) => r.year);
   const types = new Map(countBy(rows, (r) => r.type || "unknown"));
   const tile = (nVal, label, sub) => {
-    const t = el("div", "tile");
-    t.appendChild(el("div", "n", nVal));
-    t.appendChild(el("div", "l", label));
-    if (sub) t.appendChild(el("div", "sub2", sub));
+    const t = element("div", "tile");
+    t.appendChild(element("div", "n", nVal));
+    t.appendChild(element("div", "l", label));
+    if (sub) t.appendChild(element("div", "sub2", sub));
     return t;
   };
   const pct = (x) => ((x / n) * 100).toFixed(1) + "%";
-  const tiles = el("div", "tiles");
+  const tiles = element("div", "tiles");
   tiles.append(
     tile(n.toLocaleString(), "Microphones", "across " + state.index.total_brands + " brands"),
     tile(String(state.index.total_brands), "Brands",
@@ -60,16 +60,16 @@ export function renderStats() {
     tile(Math.min(...years) + "–" + Math.max(...years), "Release years",
       years.length + " dated models"),
   );
-  wrap.append(el("h2", "vh", "The collection at a glance"), tiles);
+  wrap.append(element("h2", "vh", "The collection at a glance"), tiles);
   // The corpus this deploy carries (build_data.py stamps it into config.json).
-  const corpus = cfg().corpus;
+  const corpus = currentConfiguration().corpus;
   if (corpus) {
-    wrap.append(el("p", "sub2", "Corpus built " + corpus.built + " · source " + corpus.source_sha256 +
+    wrap.append(element("p", "sub2", "Corpus built " + corpus.built + " · source " + corpus.source_sha256 +
       " · " + corpus.microphones + " microphones, " + corpus.rf + " RF systems, " + corpus.brands + " brands"));
   }
 
   /* ---- charts ---- */
-  const figs = el("div", "figs");
+  const figs = element("div", "figs");
 
   // Transducer type — each type keeps the hue it wears everywhere else.
   const typeRows = countBy(rows, (r) => r.type || "unknown").map(([k, v]) => ({
@@ -99,7 +99,7 @@ export function renderStats() {
   // Price distribution
   figs.appendChild(figure("Price distribution",
     priced.length + " of " + n + " models carry an MSRP.",
-    histogram(cfg().priceHistogram.map((b) => ({
+    histogram(currentConfiguration().priceHistogram.map((b) => ({
       label: b.label,
       value: priced.filter((p) => p >= b.min && (b.max == null || p < b.max)).length,
     })))));
@@ -111,7 +111,7 @@ export function renderStats() {
     histogram(decades.map(([d, v]) => ({ label: d + "s", value: v })))));
 
   // Attributes
-  const attrs = cfg().statAttributes.map((a) => ({
+  const attrs = currentConfiguration().statAttributes.map((a) => ({
     label: a.label,
     value: rows.filter((r) => attrHit(a, r)).length,
     css: "var(--s1)",
@@ -119,48 +119,48 @@ export function renderStats() {
   figs.appendChild(figure("Attributes", "Share of the catalogue carrying each flag.",
     hbars(attrs, { total: n, max: n, labelWidth: 110 })));
 
-  wrap.append(el("h2", "vh", "Distributions"), figs);
+  wrap.append(element("h2", "vh", "Distributions"), figs);
 
   /* ---- type by brand (the wide one) ---- */
-  wrap.append(el("h2", "vh", "Type by brand"), buildTypeByBrand(rows));
+  wrap.append(element("h2", "vh", "Type by brand"), buildTypeByBrand(rows));
 
   /* ---- explorer ---- */
-  wrap.append(el("h2", "vh", "Data explorer"), buildExplorer());
+  wrap.append(element("h2", "vh", "Data explorer"), buildExplorer());
 
   host.appendChild(wrap);
 }
 
 function buildTypeByBrand(rows) {
-  const series = cfg().typeSeries;
+  const series = currentConfiguration().typeSeries;
   const view = { top: 25, order: "total" };
-  const fig = el("figure", "fig wide");
-  fig.appendChild(el("figcaption", null, "Transducer mix by brand"));
-  fig.appendChild(el("div", "note",
+  const fig = element("figure", "fig wide");
+  fig.appendChild(element("figcaption", null, "Transducer mix by brand"));
+  fig.appendChild(element("div", "note",
     "Bar length is the brand's catalogue size; segments are its split by type. " +
     "Click a brand to open it."));
 
-  const bar = el("div", "figbar");
+  const bar = element("div", "figbar");
   const mkSel = (label, options, onChange) => {
-    const s = el("select");
+    const s = element("select");
     options.forEach((o) => {
-      const n = el("option", null, o.label);
+      const n = element("option", null, o.label);
       n.value = o.key;
       s.appendChild(n);
     });
     s.addEventListener("change", () => { onChange(s.value); draw(); });
-    const w = el("label", null, label + " ");
+    const w = element("label", null, label + " ");
     w.style.cssText = "font-size:11.5px;color:var(--muted)";
     w.appendChild(s);
     return w;
   };
   bar.append(
-    mkSel("Show", cfg().brandChartTops, (v) => { view.top = +v; }),
-    mkSel("Order by", cfg().brandChartOrders, (v) => { view.order = v; }),
+    mkSel("Show", currentConfiguration().brandChartTops, (v) => { view.top = +v; }),
+    mkSel("Order by", currentConfiguration().brandChartOrders, (v) => { view.order = v; }),
   );
   fig.appendChild(bar);
   fig.appendChild(legendFor(series));
 
-  const plot = el("div");
+  const plot = element("div");
   fig.appendChild(plot);
 
   function draw() {
@@ -190,7 +190,7 @@ function buildTypeByBrand(rows) {
       parts: series.map((s) => ({ label: s.label, value: e[s.key], css: s.css })),
     })), { labelWidth: 168 }));
     if (view.top < 999) {
-      plot.appendChild(el("div", "note",
+      plot.appendChild(element("div", "note",
         "Showing " + list.length + " of " + byBrand.size + " brands."));
     }
   }

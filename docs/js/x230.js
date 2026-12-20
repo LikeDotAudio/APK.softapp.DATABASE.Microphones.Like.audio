@@ -19,7 +19,7 @@
  *
  * See x230_read.py compact() for the other half of this contract. */
 
-import { el } from "./dom.js";
+import { element } from "./dom.js";
 import { httpError, problemInto } from "./softapp.js";
 
 /* ------------------------------------------------------------------ loading */
@@ -141,27 +141,27 @@ const STATUS_LABEL = {
 const ACCESS_LABEL = { aes70: "AES70 control point", local: "local control only", "read-only": "reported value" };
 
 function paramRow(p) {
-  const row = el("div", "x230row s-" + p.status);
+  const row = element("div", "x230row s-" + p.status);
 
-  const head = el("div", "x230head");
-  head.appendChild(el("span", "x230name", p.profile_name));
-  head.appendChild(el("span", "x230st", STATUS_LABEL[p.status] || p.status));
+  const head = element("div", "x230head");
+  head.appendChild(element("span", "x230name", p.profile_name));
+  head.appendChild(element("span", "x230st", STATUS_LABEL[p.status] || p.status));
   row.appendChild(head);
 
   if (p.values.length) {
-    const v = el("div", "x230val");
-    p.values.forEach((line) => v.appendChild(el("div", null, line)));
+    const v = element("div", "x230val");
+    p.values.forEach((line) => v.appendChild(element("div", null, line)));
     row.appendChild(v);
   } else if (p.value != null) {
-    row.appendChild(el("div", "x230val", p.value));
+    row.appendChild(element("div", "x230val", p.value));
   } else {
-    row.appendChild(el("div", "x230val nul", p.status === "unknown" ? "NULL" : "—"));
+    row.appendChild(element("div", "x230val nul", p.status === "unknown" ? "NULL" : "—"));
   }
 
   const bind = [p.oca_class, p.role_name, (p.property || []).join(" / ")].filter(Boolean).join(" · ");
-  if (bind) row.appendChild(el("div", "x230bind", bind));
-  if (p.access) row.appendChild(el("div", "x230acc", ACCESS_LABEL[p.access] || p.access));
-  if (p.why) row.appendChild(el("div", "x230why", p.why));
+  if (bind) row.appendChild(element("div", "x230bind", bind));
+  if (p.access) row.appendChild(element("div", "x230acc", ACCESS_LABEL[p.access] || p.access));
+  if (p.why) row.appendChild(element("div", "x230why", p.why));
   if (p.evidence.length) {
     row.title = p.evidence.map((e) => e.path + " = " + e.value).join("\n");
   }
@@ -169,7 +169,7 @@ function paramRow(p) {
 }
 
 function meter(cov) {
-  const bar = el("div", "x230meter");
+  const bar = element("div", "x230meter");
   const parts = [
     ["mapped", cov.mapped], ["absent", cov.absent], ["unknown", cov.unknown],
     ["undefined-in-profile", cov.undefined_in_profile], ["runtime", cov.runtime],
@@ -177,7 +177,7 @@ function meter(cov) {
   ];
   for (const [key, n] of parts) {
     if (!n) continue;
-    const seg = el("b", "s-" + key);
+    const seg = element("b", "s-" + key);
     seg.style.width = ((n / cov.total) * 100).toFixed(2) + "%";
     seg.title = n + " " + (STATUS_LABEL[key] || key);
     bar.appendChild(seg);
@@ -188,10 +188,10 @@ function meter(cov) {
 /* The detail-pane section. Returns immediately with a placeholder and fills in
    once the profile lands, so the caller stays synchronous. */
 export function x230Section(rec) {
-  const host = el("section", "block x230");
-  host.appendChild(el("h3", null, "AES-X230 profile"));
-  const body = el("div");
-  body.appendChild(el("div", "sub", "Reading the profile…"));
+  const host = element("section", "block x230");
+  host.appendChild(element("h3", null, "AES-X230 profile"));
+  const body = element("div");
+  body.appendChild(element("div", "sub", "Reading the profile…"));
   host.appendChild(body);
 
   ensureX230()
@@ -200,11 +200,11 @@ export function x230Section(rec) {
       body.innerHTML = "";
       body.appendChild(rep
         ? buildReport(rep)
-        : el("div", "sub", "This record carries no X230 reading — rebuild with docs/build_data.py."));
+        : element("div", "sub", "This record carries no X230 reading — rebuild with docs/build_data.py."));
     })
     .catch((err) => {
       body.innerHTML = "";
-      const slot = el("div", "sub");
+      const slot = element("div", "sub");
       body.appendChild(slot);
       if (!problemInto(slot, err, { subject: "data/x230.json" })) slot.textContent = "Could not load data/x230.json — " + err.message;
     });
@@ -213,25 +213,25 @@ export function x230Section(rec) {
 }
 
 function buildReport(rep) {
-  const wrap = el("div", "x230rep");
+  const wrap = element("div", "x230rep");
   const cov = rep.coverage;
 
-  const score = el("div", "x230score");
-  score.appendChild(el("b", null, cov.mapped_pct == null ? "—" : cov.mapped_pct + "%"));
-  score.appendChild(el("span", null, cov.mapped + " of " + cov.applicable + " applicable parameters"));
+  const score = element("div", "x230score");
+  score.appendChild(element("b", null, cov.mapped_pct == null ? "—" : cov.mapped_pct + "%"));
+  score.appendChild(element("span", null, cov.mapped + " of " + cov.applicable + " applicable parameters"));
   wrap.appendChild(score);
 
   wrap.appendChild(meter(cov));
-  wrap.appendChild(el("div", "x230sum",
+  wrap.appendChild(element("div", "x230sum",
     [cov.unknown + " null", cov.absent + " not implemented",
       cov.not_applicable + " out of scope", cov.undefined_in_profile + " open in the draft",
       cov.runtime ? cov.runtime + " per-device, not scored" : null]
       .filter(Boolean).join(" · ")));
-  wrap.appendChild(el("div", "x230note", rep.control.note));
+  wrap.appendChild(element("div", "x230note", rep.control.note));
 
-  const chips = el("div", "badges");
+  const chips = element("div", "badges");
   for (const b of rep.blocks) {
-    const chip = el("span", "tag x230blk b-" + b.status, b.name);
+    const chip = element("span", "tag x230blk b-" + b.status, b.name);
     chip.title = b.why;
     chips.appendChild(chip);
   }
@@ -250,14 +250,14 @@ function buildReport(rep) {
   }
   const blockName = new Map(rep.blocks.map((b) => [b.key, b.name]));
   for (const [key, rows] of byBlock) {
-    wrap.appendChild(el("div", "x230grp",
+    wrap.appendChild(element("div", "x230grp",
       blockName.get(key) || (key === "radio" ? "Radio" : "Unplaced in the draft")));
     rows.forEach((p) => wrap.appendChild(paramRow(p)));
   }
 
   if (dead.length) {
-    const det = el("details", "x230na");
-    det.appendChild(el("summary", null, dead.length + " parameters out of scope for this device"));
+    const det = element("details", "x230na");
+    det.appendChild(element("summary", null, dead.length + " parameters out of scope for this device"));
     dead.forEach((p) => det.appendChild(paramRow(p)));
     wrap.appendChild(det);
   }

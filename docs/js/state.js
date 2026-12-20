@@ -9,18 +9,18 @@ export const state = {
   patterns: new Set(),     // selected polar-pattern keys, OR-ed together
   scope: null,             // brand the middle pane lists; null = the whole catalogue
   tag: null,               // active site tag, chosen from the Tags view
-  tagList: null,           // [{name, count, mics}] once tags.json has loaded
+  tagList: null,           // [{name, count, `mics`}] once tags.json has loaded
   tagMembers: new Map(),   // tag -> Set("<brand>/<model>")
   tagQuery: "",
   tagSort: "count",
-  galQuery: "",            // Gallery search box
+  galleryQuery: "",            // Gallery search box
   rf: null,                // [rf records] once rf.json has loaded
   rfQuery: "",
   rfBand: "all",
   rfSpectrum: "all",
   rfSort: "brand",
-  kind: "all",             // catalogue entries to list: all / mic / rf
-  brand: null,             // brand of the selected mic
+  kind: "all",             // catalogue entries to list: all / `mic` / `rf`
+  brand: null,             // brand of the selected microphone
   model: null,
   type: "all",
   form: "all",

@@ -1,4 +1,4 @@
-/* The URL is the app's address book: #/<brand>/<model>, plus #/tags, #/stats
+/* The URL (Uniform Resource Locator) is the app's address book: #/<brand>/<model>, plus #/tags, #/stats
  * and #/tag/<name>. Everything that needs to name a place uses these. */
 
 import { state } from "./state.js";
@@ -20,10 +20,10 @@ export const hashParts = () =>
    the detail pane would route to something it cannot load. */
 export function parsePermalink(url) {
   if (!url) return null;
-  const m = /\/microphones\/([^\/?#]+)\/([^\/?#]+)\/?$/.exec(url);
-  if (!m) return null;
-  const brand = decodeURIComponent(m[1]);
-  const model = decodeURIComponent(m[2]);
-  const rec = state.byBrand.get(brand);
-  return rec && rec.models.some((x) => x.slug === model) ? { brand, model } : null;
+  const match = /\/microphones\/([^\/?#]+)\/([^\/?#]+)\/?$/.exec(url);
+  if (!match) return null;
+  const brand = decodeURIComponent(match[1]);
+  const model = decodeURIComponent(match[2]);
+  const brandRecord = state.byBrand.get(brand);
+  return brandRecord && brandRecord.models.some((row) => row.slug === model) ? { brand, model } : null;
 }

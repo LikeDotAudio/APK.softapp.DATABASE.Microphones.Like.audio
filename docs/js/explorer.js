@@ -1,8 +1,8 @@
 /* The sortable table under the statistics charts. Columns, type options and
  * pattern options all come from config. */
 
-import { cap, el, money } from "./dom.js";
-import { cfg, patternDisplay, usable } from "./config.js";
+import { cap, element, money } from "./dom.js";
+import { currentConfiguration, patternDisplay, usable } from "./config.js";
 import { allModels } from "./data.js";
 import { countBy } from "./charts.js";
 import { exportCsv } from "./csv.js";
@@ -19,7 +19,7 @@ const explorer = {
 
 const showPatterns = (list) => (list || []).map(patternDisplay).join(", ") || "—";
 
-const typeColor = (t) => (cfg().typeColors || {})[t || "unknown"] || "var(--faint)";
+const typeColor = (t) => (currentConfiguration().typeColors || {})[t || "unknown"] || "var(--faint)";
 
 export function explorerRows() {
   const q = explorer.q.toLowerCase();
@@ -47,11 +47,11 @@ export function explorerRows() {
 }
 
 export function buildExplorer() {
-  const cols = cfg().explorerColumns;
-  const box = el("div");
-  const bar = el("div", "expbar");
+  const cols = currentConfiguration().explorerColumns;
+  const box = element("div");
+  const bar = element("div", "expbar");
 
-  const q = el("input");
+  const q = element("input");
   q.type = "search";
   q.placeholder = "Filter brand, model or subtitle…";
   q.value = explorer.q;
@@ -62,9 +62,9 @@ export function buildExplorer() {
   });
 
   const sel = (opts, cur, on) => {
-    const s = el("select");
+    const s = element("select");
     opts.forEach(([v, t]) => {
-      const o = el("option", null, t);
+      const o = element("option", null, t);
       o.value = v;
       if (v === cur) o.selected = true;
       s.appendChild(o);
@@ -79,7 +79,7 @@ export function buildExplorer() {
     countBy(allModels(), typesOf).map(([k, v]) => [k, cap(k) + " (" + v + ")"]));
   const patOpts = [["all", "All patterns"]].concat(
     patterns().map((p) => [p.key, p.label.replace(/ \(.*\)$/, "")]));
-  const statusOpts = usable(cfg().availability).map((a) => [a.key, a.label]);
+  const statusOpts = usable(currentConfiguration().availability).map((a) => [a.key, a.label]);
 
   bar.append(
     q,
@@ -88,21 +88,21 @@ export function buildExplorer() {
     sel(statusOpts, explorer.status, (v) => { explorer.status = v; }),
   );
 
-  const count = el("span", "note");
+  const count = element("span", "note");
   count.style.cssText = "font-size:12px;color:var(--muted)";
   bar.appendChild(count);
-  bar.appendChild(el("div", "grow"));
+  bar.appendChild(element("div", "grow"));
 
-  const csv = el("button", "iconbtn", "Download CSV");
+  const csv = element("button", "iconbtn", "Download CSV");
   csv.addEventListener("click", () => exportCsv(explorerRows(), csv));
   bar.appendChild(csv);
 
-  const wrap = el("div", "tablewrap");
-  const table = el("table", "data");
-  const thead = el("thead");
-  const htr = el("tr");
+  const wrap = element("div", "tablewrap");
+  const table = element("table", "data");
+  const thead = element("thead");
+  const htr = element("tr");
   for (const c of cols) {
-    const th = el("th", null, c.label);
+    const th = element("th", null, c.label);
     th.addEventListener("click", () => {
       if (explorer.sort === c.key) explorer.dir = -explorer.dir;
       else { explorer.sort = c.key; explorer.dir = 1; }
@@ -111,39 +111,39 @@ export function buildExplorer() {
     htr.appendChild(th);
   }
   thead.appendChild(htr);
-  const tbody = el("tbody");
+  const tbody = element("tbody");
   table.append(thead, tbody);
   wrap.appendChild(table);
 
-  const more = el("div", "more");
+  const more = element("div", "more");
   box.append(bar, wrap, more);
 
   /* One cell, rendered according to what the column says it is. */
   function cell(col, r) {
     if (col.key === "model") {
-      const td = el("td", "wrap");
-      td.appendChild(el("strong", null, r.model || r.slug));
+      const td = element("td", "wrap");
+      td.appendChild(element("strong", null, r.model || r.slug));
       if (r.subtitle) {
         td.appendChild(document.createElement("br"));
-        const small = el("small", null, r.subtitle);
+        const small = element("small", null, r.subtitle);
         small.style.color = "var(--faint)";
         td.appendChild(small);
       }
       return td;
     }
     if (col.key === "type") {
-      const td = el("td");
-      const sw = el("span", "swatch");
+      const td = element("td");
+      const sw = element("span", "swatch");
       sw.style.background = typeColor(r.type);
       td.append(sw, document.createTextNode(cap(r.type || "unknown")));
       return td;
     }
-    if (col.patternNames) return el("td", "wrap", showPatterns(r.patterns));
+    if (col.patternNames) return element("td", "wrap", showPatterns(r.patterns));
     if (col.num) {
       const v = r[col.key];
-      return el("td", "num", v == null ? "—" : (col.key === "msrp" ? money(v) : String(v)));
+      return element("td", "num", v == null ? "—" : (col.key === "msrp" ? money(v) : String(v)));
     }
-    return el("td", null, cap(r[col.key]) || "—");
+    return element("td", null, cap(r[col.key]) || "—");
   }
 
   function refresh() {
@@ -153,7 +153,7 @@ export function buildExplorer() {
     [...htr.children].forEach((th, i) => {
       th.textContent = cols[i].label;
       if (explorer.sort === cols[i].key) {
-        th.appendChild(el("span", "ind", explorer.dir > 0 ? " ▲" : " ▼"));
+        th.appendChild(element("span", "ind", explorer.dir > 0 ? " ▲" : " ▼"));
       }
     });
 
@@ -161,7 +161,7 @@ export function buildExplorer() {
     const shown = rows.slice(0, explorer.limit);
     const frag = document.createDocumentFragment();
     for (const r of shown) {
-      const tr = el("tr");
+      const tr = element("tr");
       for (const c of cols) tr.appendChild(cell(c, r));
       tr.addEventListener("click", () => go(r.brandSlug, r.slug));
       frag.appendChild(tr);
@@ -170,7 +170,7 @@ export function buildExplorer() {
 
     more.innerHTML = "";
     if (rows.length > shown.length) {
-      const btn = el("button", "iconbtn",
+      const btn = element("button", "iconbtn",
         "Show " + Math.min(PAGE_ROWS, rows.length - shown.length) + " more (" +
         shown.length.toLocaleString() + " of " + rows.length.toLocaleString() + " shown)");
       btn.addEventListener("click", () => { explorer.limit += PAGE_ROWS; refresh(); });

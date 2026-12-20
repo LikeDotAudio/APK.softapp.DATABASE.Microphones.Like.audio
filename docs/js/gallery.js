@@ -1,7 +1,7 @@
 /* The Gallery tab: every microphone in the catalogue as a picture, grouped by
  * manufacturer and ordered by model inside each one.
  *
- * Browse answers "what do I know about this mic"; this answers "what does it
+ * Browse answers "what do I know about this microphone"; this answers "what does it
  * look like". It reads index.json — already in memory from boot — so nothing is
  * fetched here; the only cost is the photos, which the CDN serves and the
  * browser fetches lazily as the grid scrolls into view.
@@ -9,65 +9,65 @@
  * The whole catalogue is drawn in one pass — no paging — so a scroll is a
  * scroll. */
 
-import { $, el } from "./dom.js";
+import { $, element } from "./dom.js";
 import { go } from "./hash.js";
 import { state } from "./state.js";
 
 /* Numeric collation so C 414 sorts before C 3000, and U 47 before U 87. */
-const byModel = (a, b) =>
-  (a.model || a.slug).localeCompare(b.model || b.slug, undefined, { numeric: true });
+const byModel = (first, second) =>
+  (first.model || first.slug).localeCompare(second.model || second.slug, undefined, { numeric: true });
 
 /* [{brand, models}] — manufacturer A→Z, models A→Z within, filtered by the
    search box. A manufacturer with nothing left after filtering drops out. */
 export function galleryGroups() {
-  const q = state.galQuery;
+  const query = state.galleryQuery;
   const groups = [];
-  for (const b of state.index.brands) {
-    const brandHit = q && b.name.toLowerCase().includes(q);
-    const models = b.models.filter((m) =>
-      !q || brandHit || (m.model || m.slug).toLowerCase().includes(q));
-    if (models.length) groups.push({ brand: b, models: models.slice().sort(byModel) });
+  for (const brand of state.index.brands) {
+    const brandHit = query && brand.name.toLowerCase().includes(query);
+    const models = brand.models.filter((model) =>
+      !query || brandHit || (model.model || model.slug).toLowerCase().includes(query));
+    if (models.length) groups.push({ brand: brand, models: models.slice().sort(byModel) });
   }
-  return groups.sort((x, y) =>
-    x.brand.name.localeCompare(y.brand.name, undefined, { numeric: true }));
+  return groups.sort((first, second) =>
+    first.brand.name.localeCompare(second.brand.name, undefined, { numeric: true }));
 }
 
-function tile(m, brand) {
-  const cell = el("button", "gcell");
+function tile(model, brand) {
+  const cell = element("button", "gcell");
   cell.type = "button";
-  cell.title = brand.name + " " + (m.model || m.slug) + (m.subtitle ? " — " + m.subtitle : "");
+  cell.title = brand.name + " " + (model.model || model.slug) + (model.subtitle ? " — " + model.subtitle : "");
 
-  const box = el("span", "gthumb");
-  if (m.thumb) {
-    const img = el("img");
-    img.loading = "lazy";
-    img.decoding = "async";
-    img.src = m.thumb;
-    img.alt = brand.name + " " + (m.model || m.slug);
+  const box = element("span", "gthumb");
+  if (model.thumb) {
+    const image = element("img");
+    image.loading = "lazy";
+    image.decoding = "async";
+    image.src = model.thumb;
+    image.alt = brand.name + " " + (model.model || model.slug);
     /* A dead CDN link would otherwise leave a broken-image glyph in the grid;
        drop it and let the empty frame stand in. */
-    img.addEventListener("error", () => { img.remove(); box.classList.add("none"); });
-    box.appendChild(img);
+    image.addEventListener("error", () => { image.remove(); box.classList.add("none"); });
+    box.appendChild(image);
   } else {
     box.classList.add("none");
   }
 
-  cell.append(box, el("span", "gname", m.model || m.slug));
-  cell.addEventListener("click", () => go(brand.slug, m.slug));
+  cell.append(box, element("span", "gname", model.model || model.slug));
+  cell.addEventListener("click", () => go(brand.slug, model.slug));
   return cell;
 }
 
-function groupNode(g) {
-  const sec = el("section", "ggroup");
-  const head = el("h3", "ghead");
-  head.append(el("span", "gb", g.brand.name),
-    el("span", "gc", g.models.length.toLocaleString()));
-  const grid = el("div", "ggrid");
-  const frag = document.createDocumentFragment();
-  for (const m of g.models) frag.appendChild(tile(m, g.brand));
-  grid.appendChild(frag);
-  sec.append(head, grid);
-  return sec;
+function groupNode(group) {
+  const section = element("section", "ggroup");
+  const head = element("h3", "ghead");
+  head.append(element("span", "gb", group.brand.name),
+    element("span", "gc", group.models.length.toLocaleString()));
+  const grid = element("div", "ggrid");
+  const fragment = document.createDocumentFragment();
+  for (const model of group.models) fragment.appendChild(tile(model, group.brand));
+  grid.appendChild(fragment);
+  section.append(head, grid);
+  return section;
 }
 
 export function renderGallery() {
@@ -75,23 +75,23 @@ export function renderGallery() {
   host.innerHTML = "";
 
   const groups = galleryGroups();
-  const shown = groups.reduce((n, g) => n + g.models.length, 0);
+  const shown = groups.reduce((total, group) => total + group.models.length, 0);
   const total = state.index.total_models;
-  $("galStat").textContent = state.galQuery
+  $("galStat").textContent = state.galleryQuery
     ? shown.toLocaleString() + " of " + total.toLocaleString() + " models · " +
       groups.length + " brands"
     : total.toLocaleString() + " models · " + groups.length.toLocaleString() + " brands";
 
   if (!groups.length) {
-    host.appendChild(el("div", "empty", "Nothing matches “" + state.galQuery + "”"));
+    host.appendChild(element("div", "empty", "Nothing matches “" + state.galleryQuery + "”"));
     return;
   }
 
   /* Every manufacturer, every tile, one pass — scrolling the whole catalogue is
      the point of this view, and a "show more" button in the middle of it is a
-     wall. The DOM cost is one <img> per model; none of them fetch anything
+     wall. The DOM (Document Object Model) cost is one `<img>` per model; none of them fetch anything
      until the browser scrolls them close to the viewport. */
-  const frag = document.createDocumentFragment();
-  for (const g of groups) frag.appendChild(groupNode(g));
-  host.appendChild(frag);
+  const fragment = document.createDocumentFragment();
+  for (const group of groups) fragment.appendChild(groupNode(group));
+  host.appendChild(fragment);
 }

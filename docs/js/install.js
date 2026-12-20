@@ -12,7 +12,7 @@
  * Asked once, never nagged: dismissing the bar is remembered.
  */
 
-import { $, el } from "./dom.js";
+import { $, element } from "./dom.js";
 
 const DISMISSED = "mic-install-dismissed";
 
@@ -32,7 +32,7 @@ const isIOS = () =>
 const dismissed = () => {
   try {
     return localStorage.getItem(DISMISSED) === "1";
-  } catch (e) {
+  } catch (storageError) {
     return false;                       // private mode: ask again, no harm done
   }
 };
@@ -40,35 +40,35 @@ const dismissed = () => {
 function remember() {
   try {
     localStorage.setItem(DISMISSED, "1");
-  } catch (e) { /* private mode */ }
+  } catch (storageError) { /* private mode */ }
 }
 
 /* ------------------------------------------------------------------- the bar */
 
 function buildBar(ios) {
-  const bar = el("div", "installbar");
+  const bar = element("div", "installbar");
   bar.id = "installbar";
 
-  const icon = el("img", "ibicon");
+  const icon = element("img", "ibicon");
   icon.src = "icon.svg";
   icon.alt = "";
   icon.width = 34;
   icon.height = 34;
 
-  const words = el("div", "ibwords");
-  words.appendChild(el("b", null, "Install Microphones.Like.Audio"));
-  words.appendChild(el("span", null, ios
+  const words = element("div", "ibwords");
+  words.appendChild(element("b", null, "Install Microphones.Like.Audio"));
+  words.appendChild(element("span", null, ios
     ? "Tap Share, then “Add to Home Screen”."
     : "Full screen, on your home screen, and it still opens without a signal."));
 
-  const actions = el("div", "ibacts");
+  const actions = element("div", "ibacts");
   if (!ios) {
-    const yes = el("button", "chip on", "Install");
+    const yes = element("button", "chip on", "Install");
     yes.type = "button";
     yes.addEventListener("click", () => { hideBar(); offer(); });
     actions.appendChild(yes);
   }
-  const no = el("button", "chip", ios ? "Got it" : "Not now");
+  const no = element("button", "chip", ios ? "Got it" : "Not now");
   no.type = "button";
   no.addEventListener("click", () => { remember(); hideBar(); });
   actions.appendChild(no);
@@ -81,7 +81,7 @@ function buildBar(ios) {
 function showBar(ios) {
   if (dismissed() || $("installbar")) return;
   const bar = buildBar(ios);
-  // One frame between "in the DOM" and "visible" is what the transition needs.
+  // One frame between "in the DOM (Document Object Model)" and "visible" is what the transition needs.
   requestAnimationFrame(() => bar.classList.add("up"));
 }
 
@@ -103,12 +103,12 @@ async function offer() {
   try {
     const { outcome } = await prompt.userChoice;
     if (outcome === "dismissed") remember();
-  } catch (e) { /* the browser closed it for us */ }
+  } catch (promptError) { /* the browser closed it for us */ }
 }
 
 /* ------------------------------------------------------------------- wiring */
 
-export function initInstall() {
+export function initialiseInstall() {
   if ("serviceWorker" in navigator) {
     // After load: the worker is for the *next* visit, and registering it
     // during boot only competes with the data the page needs now.
@@ -119,9 +119,9 @@ export function initInstall() {
 
   $("install").addEventListener("click", offer);
 
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();                 // ours to offer, not the browser's
-    deferred = e;
+  window.addEventListener("beforeinstallprompt", (promptEvent) => {
+    promptEvent.preventDefault();                 // ours to offer, not the browser's
+    deferred = promptEvent;
     $("install").hidden = false;
     showBar(false);
   });

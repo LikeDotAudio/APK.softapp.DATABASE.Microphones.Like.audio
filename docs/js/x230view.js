@@ -5,7 +5,7 @@
  * come out of data/x230.json — so the tab cannot drift away from the profile the
  * device pages are read against. See docs/js/x230.js for that reading. */
 
-import { $, el } from "./dom.js";
+import { $, element } from "./dom.js";
 import { ensureX230, x230 } from "./x230.js";
 import { httpError, problemInto } from "./softapp.js";
 
@@ -33,7 +33,7 @@ function jsonNodes(text) {
   while ((m = JSON_TOKEN.exec(text)) !== null) {
     if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
     const cls = m[1] ? (m[1].trimEnd().endsWith(":") ? "jk" : "js") : m[2] ? "jl" : "jn";
-    frag.appendChild(el("span", cls, m[0]));
+    frag.appendChild(element("span", cls, m[0]));
     last = m.index + m[0].length;
   }
   if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
@@ -41,13 +41,13 @@ function jsonNodes(text) {
 }
 
 function schemaCard(schemas) {
-  const box = el("div", "x230card");
-  box.appendChild(el("h3", null, "The schema, in JSON"));
+  const box = element("div", "x230card");
+  box.appendChild(element("h3", null, "The schema, in JSON"));
 
-  const bar = el("div", "x230tabs");
-  const blurb = el("p", "x230sum2");
-  const file = el("div", "x230no");
-  const pre = el("pre", "jsoncode");
+  const bar = element("div", "x230tabs");
+  const blurb = element("p", "x230sum2");
+  const file = element("div", "x230no");
+  const pre = element("pre", "jsoncode");
 
   const show = (spec, btn) => {
     bar.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === btn));
@@ -59,7 +59,7 @@ function schemaCard(schemas) {
   };
 
   schemas.forEach((spec, i) => {
-    const btn = el("button", "chip", spec.title);
+    const btn = element("button", "chip", spec.title);
     btn.type = "button";
     btn.addEventListener("click", () => show(spec, btn));
     bar.appendChild(btn);
@@ -72,14 +72,14 @@ function schemaCard(schemas) {
 
 /* How completely the catalogue answers the profile, parameter by parameter. */
 function statsCard(stats) {
-  const box = el("div", "x230card");
-  box.appendChild(el("h3", null, "How complete the catalogue is"));
+  const box = element("div", "x230card");
+  box.appendChild(element("h3", null, "How complete the catalogue is"));
 
-  const tiles = el("div", "x230tiles");
+  const tiles = element("div", "x230tiles");
   const tile = (value, label) => {
-    const t = el("div", "x230tile");
-    t.appendChild(el("b", null, value));
-    t.appendChild(el("span", null, label));
+    const t = element("div", "x230tile");
+    t.appendChild(element("b", null, value));
+    t.appendChild(element("span", null, label));
     tiles.appendChild(t);
   };
   const answered = stats.parameters.filter((p) => p.mapped > 0).length;
@@ -90,46 +90,46 @@ function statsCard(stats) {
   tile(String(silent), "answered by nothing");
   box.appendChild(tiles);
 
-  for (const note of stats.notes || []) box.appendChild(el("p", "x230sum2", note));
+  for (const note of stats.notes || []) box.appendChild(element("p", "x230sum2", note));
 
   /* Score distribution. */
-  box.appendChild(el("h4", null, "Score distribution"));
-  const hist = el("div", "x230hist");
+  box.appendChild(element("h4", null, "Score distribution"));
+  const hist = element("div", "x230hist");
   const peak = Math.max(...stats.score.histogram.map((b) => b.count), 1);
   for (const bucket of stats.score.histogram) {
-    const col = el("div", "x230bar" + (bucket.count ? "" : " zero"));
-    const fill = el("i");
+    const col = element("div", "x230bar" + (bucket.count ? "" : " zero"));
+    const fill = element("i");
     fill.style.height = ((bucket.count / peak) * 100).toFixed(1) + "%";
     fill.title = bucket.count.toLocaleString() + " records scoring " + bucket.label;
-    col.append(el("span", "n", bucket.count ? bucket.count.toLocaleString() : ""),
-      fill, el("span", "x", bucket.label));
+    col.append(element("span", "n", bucket.count ? bucket.count.toLocaleString() : ""),
+      fill, element("span", "x", bucket.label));
     hist.appendChild(col);
   }
   box.appendChild(hist);
 
   /* Per-parameter fill, best first. */
-  box.appendChild(el("h4", null, "Fill rate, parameter by parameter"));
-  box.appendChild(el("p", "x230sum2",
+  box.appendChild(element("h4", null, "Fill rate, parameter by parameter"));
+  box.appendChild(element("p", "x230sum2",
     "The denominator is the records the parameter was actually asked of — mapped, absent or " +
     "unknown. Records whose block never existed, and parameters the draft never bound, are " +
     "left out rather than counted as failures."));
 
-  const table = el("table", "x230tab");
-  const head = el("tr");
+  const table = element("table", "x230tab");
+  const head = element("tr");
   ["Parameter", "Class", "Asked of", "Answered", "Fill", ""].forEach((h) =>
-    head.appendChild(el("th", null, h)));
+    head.appendChild(element("th", null, h)));
   table.appendChild(head);
   for (const p of stats.parameters) {
-    const tr = el("tr", p.fill_pct === null ? "open" : null);
-    tr.appendChild(el("td", "nm", p.profile_name));
-    tr.appendChild(el("td", null, p.oca_class || "—"));
-    tr.appendChild(el("td", "num", p.asked ? p.asked.toLocaleString() : "—"));
-    tr.appendChild(el("td", "num", p.asked ? p.mapped.toLocaleString() : "—"));
-    tr.appendChild(el("td", "num", p.fill_pct === null ? "never asked" : p.fill_pct + "%"));
-    const barCell = el("td", "fillcell");
+    const tr = element("tr", p.fill_pct === null ? "open" : null);
+    tr.appendChild(element("td", "nm", p.profile_name));
+    tr.appendChild(element("td", null, p.oca_class || "—"));
+    tr.appendChild(element("td", "num", p.asked ? p.asked.toLocaleString() : "—"));
+    tr.appendChild(element("td", "num", p.asked ? p.mapped.toLocaleString() : "—"));
+    tr.appendChild(element("td", "num", p.fill_pct === null ? "never asked" : p.fill_pct + "%"));
+    const barCell = element("td", "fillcell");
     if (p.fill_pct !== null) {
-      const bar = el("div", "x230fill");
-      const got = el("i");
+      const bar = element("div", "x230fill");
+      const got = element("i");
       got.style.width = p.fill_pct + "%";
       bar.appendChild(got);
       barCell.appendChild(bar);
@@ -137,7 +137,7 @@ function statsCard(stats) {
     tr.appendChild(barCell);
     table.appendChild(tr);
   }
-  const wrap = el("div", "tablewrap");
+  const wrap = element("div", "tablewrap");
   wrap.appendChild(table);
   box.appendChild(wrap);
   return box;
@@ -148,26 +148,26 @@ function rich(text) {
   const frag = document.createDocumentFragment();
   String(text).split(/\*\*/).forEach((part, i) => {
     if (!part) return;
-    frag.appendChild(i % 2 ? el("b", null, part) : document.createTextNode(part));
+    frag.appendChild(i % 2 ? element("b", null, part) : document.createTextNode(part));
   });
   return frag;
 }
 
 function card(title, node, cls) {
-  const box = el("div", "x230card" + (cls ? " " + cls : ""));
-  if (title) box.appendChild(el("h3", null, title));
+  const box = element("div", "x230card" + (cls ? " " + cls : ""));
+  if (title) box.appendChild(element("h3", null, title));
   if (node) box.appendChild(node);
   return box;
 }
 
 /* The four-part binding, drawn from a real row so the example cannot go stale. */
 function bindingExample(p, blockName) {
-  const wrap = el("div", "x230bind4");
+  const wrap = element("div", "x230bind4");
   const step = (label, value, note) => {
-    const s = el("div", "x230step");
-    s.appendChild(el("span", "k", label));
-    s.appendChild(el("span", "v", value || "—"));
-    if (note) s.appendChild(el("span", "n", note));
+    const s = element("div", "x230step");
+    s.appendChild(element("span", "k", label));
+    s.appendChild(element("span", "v", value || "—"));
+    if (note) s.appendChild(element("span", "n", note));
     wrap.appendChild(s);
   };
   step("AES42 parameter", p.aes42_name, "what the microphone world calls it");
@@ -179,36 +179,36 @@ function bindingExample(p, blockName) {
 }
 
 function diagramCard(d) {
-  const box = el("div", "x230card x230diag");
-  box.appendChild(el("h3", null, d.title));
+  const box = element("div", "x230card x230diag");
+  box.appendChild(element("h3", null, d.title));
 
-  const chain = el("div", "x230chain");
+  const chain = element("div", "x230chain");
   (d.chain || []).forEach((n, i) => {
-    if (i) chain.appendChild(el("span", "arr", "→"));
-    const node = el("div", "x230node" + (n.control_point ? " cp" : "") +
+    if (i) chain.appendChild(element("span", "arr", "→"));
+    const node = element("div", "x230node" + (n.control_point ? " cp" : "") +
       (n.shape === "circle" ? " round" : ""));
-    node.appendChild(el("span", "lb", n.label));
-    (n.parts || []).forEach((part) => node.appendChild(el("span", "pt", part)));
+    node.appendChild(element("span", "lb", n.label));
+    (n.parts || []).forEach((part) => node.appendChild(element("span", "pt", part)));
     chain.appendChild(node);
   });
   box.appendChild(chain);
 
   if (d.boundary) {
-    box.appendChild(el("div", "x230bnd",
+    box.appendChild(element("div", "x230bnd",
       d.boundary.left + " │ " + d.boundary.right + " — the divide falls after " + d.boundary.after));
   }
 
-  const ports = el("div", "x230ports");
+  const ports = element("div", "x230ports");
   /* An input flows from the port inwards, an output from the chain outwards, so
      the arrows have to run opposite ways or the drawing lies. */
   const list = (label, items, inbound) => {
     if (!items || !items.length) return;
-    const row = el("div", "x230port");
-    row.appendChild(el("span", "k", label));
+    const row = element("div", "x230port");
+    row.appendChild(element("span", "k", label));
     items.forEach((p) => {
       const via = p.via || [];
       const path = inbound ? [p.label].concat(via) : via.concat([p.label]);
-      const chip = el("span", "tag f-" + (p.flow || "audio") + (p.control_point ? " cp" : ""),
+      const chip = element("span", "tag f-" + (p.flow || "audio") + (p.control_point ? " cp" : ""),
         path.join(" → "));
       row.appendChild(chip);
     });
@@ -217,37 +217,37 @@ function diagramCard(d) {
   list("In", d.inputs, true);
   list("Out", d.outputs, false);
   if (d.control) {
-    const row = el("div", "x230port");
-    row.appendChild(el("span", "k", "Control"));
-    row.appendChild(el("span", "tag f-control", d.control.label + " · " + d.control.protocol +
+    const row = element("div", "x230port");
+    row.appendChild(element("span", "k", "Control"));
+    row.appendChild(element("span", "tag f-control", d.control.label + " · " + d.control.protocol +
       (d.control.transport ? " over " + d.control.transport : "")));
     ports.appendChild(row);
   }
   box.appendChild(ports);
-  box.appendChild(el("p", "x230sum2", d.summary));
+  box.appendChild(element("p", "x230sum2", d.summary));
   return box;
 }
 
 function paramTable(params, blockName) {
-  const table = el("table", "x230tab");
-  const head = el("tr");
+  const table = element("table", "x230tab");
+  const head = element("tr");
   ["Parameter", "AES42", "Class", "Block / applies to", "Role", "Property", "Unit"]
-    .forEach((h) => head.appendChild(el("th", null, h)));
+    .forEach((h) => head.appendChild(element("th", null, h)));
   table.appendChild(head);
 
   for (const p of params) {
-    const tr = el("tr", p.oca.resolved ? null : "open");
-    tr.appendChild(el("td", "nm", p.profile_name));
-    tr.appendChild(el("td", null, p.aes42_name || "—"));
-    const cls = el("td", null, p.oca.class || p.oca.class_raw);
+    const tr = element("tr", p.oca.resolved ? null : "open");
+    tr.appendChild(element("td", "nm", p.profile_name));
+    tr.appendChild(element("td", null, p.aes42_name || "—"));
+    const cls = element("td", null, p.oca.class || p.oca.class_raw);
     if (!p.oca.resolved) cls.className = "ph";
     tr.appendChild(cls);
-    tr.appendChild(el("td", null, p.section === "rf"
+    tr.appendChild(element("td", null, p.section === "rf"
       ? Object.entries(p.applicability || {}).map(([k, v]) => blockName(k) + (v === "m" ? "?" : "")).join(", ")
       : (p.block ? blockName(p.block) : "—")));
-    tr.appendChild(el("td", null, p.oca.role_name || "—"));
-    tr.appendChild(el("td", null, (p.oca.property || []).join(" / ") || "—"));
-    tr.appendChild(el("td", null, p.unit || "—"));
+    tr.appendChild(element("td", null, p.oca.role_name || "—"));
+    tr.appendChild(element("td", null, (p.oca.property || []).join(" / ") || "—"));
+    tr.appendChild(element("td", null, p.unit || "—"));
     const why = [p.remarks, p.oca.remarks, p.notes].filter(Boolean).join("\n\n");
     if (why) tr.title = why;
     table.appendChild(tr);
@@ -262,7 +262,7 @@ export function renderX230View() {
   if (built) return;
 
   host.innerHTML = "";
-  host.appendChild(el("div", "empty", "Loading the profile…"));
+  host.appendChild(element("div", "empty", "Loading the profile…"));
 
   Promise.all([ensureX230(), ensureReport()]).then(([, report]) => {
     built = true;
@@ -270,34 +270,34 @@ export function renderX230View() {
     host.appendChild(build(x230(), report));
   }).catch((err) => {
     host.innerHTML = "";
-    const slot = el("div", "empty");
+    const slot = element("div", "empty");
     host.appendChild(slot);
     if (!problemInto(slot, err, { subject: "X230 data files", onRetry: renderX230View })) slot.textContent = "Could not load the X230 data files — " + err.message;
   });
 }
 
 function build(p, report) {
-  const wrap = el("div", "x230wrap");
+  const wrap = element("div", "x230wrap");
   const blockName = (key) => (p.blocks.find((b) => b.key === key) || {}).name || key;
 
   /* --- masthead --- */
-  const head = el("div", "x230mast");
-  head.appendChild(el("h2", null, p.profile.title));
-  const meta = el("div", "x230meta");
+  const head = element("div", "x230mast");
+  head.appendChild(element("h2", null, p.profile.title));
+  const meta = element("div", "x230meta");
   [p.profile.id, p.profile.status, p.profile.revision, p.profile.date,
     p.profile.parameter_source + " → " + p.profile.control_protocol]
-    .filter(Boolean).forEach((t) => meta.appendChild(el("span", "tag", t)));
+    .filter(Boolean).forEach((t) => meta.appendChild(element("span", "tag", t)));
   head.appendChild(meta);
-  head.appendChild(el("p", "x230purpose", p.profile.purpose));
-  head.appendChild(el("div", "x230src", "Transcribed from " + p.source.workbook +
+  head.appendChild(element("p", "x230purpose", p.profile.purpose));
+  head.appendChild(element("div", "x230src", "Transcribed from " + p.source.workbook +
     (p.source.diagram_document ? " and " + p.source.diagram_document : "")));
   wrap.appendChild(head);
 
   /* --- the binding, worked --- */
   const pad = p.parameters.find((x) => x.key === "pad") || p.parameters[0];
-  const ex = el("div");
+  const ex = element("div");
   ex.appendChild(bindingExample(pad, blockName));
-  ex.appendChild(el("p", "x230sum2",
+  ex.appendChild(element("p", "x230sum2",
     "Read left to right: “" + pad.aes42_name + "” resolves to " + pad.oca.class +
     " at role " + pad.oca.role_name + " inside the " + blockName(pad.block) +
     " block, read and written through " + (pad.oca.property || []).join(" / ") + ". " +
@@ -306,9 +306,9 @@ function build(p, report) {
 
   /* --- narrative --- */
   for (const sec of p.narrative || []) {
-    const body = el("div", "x230prose");
+    const body = element("div", "x230prose");
     sec.body.forEach((para) => {
-      const node = el("p");
+      const node = element("p");
       node.appendChild(rich(para));
       body.appendChild(node);
     });
@@ -316,19 +316,19 @@ function build(p, report) {
   }
 
   /* --- blocks --- */
-  const blocks = el("div", "x230blocks");
+  const blocks = element("div", "x230blocks");
   for (const b of p.blocks) {
-    const box = el("div", "x230bcard d-" + b.domain);
-    box.appendChild(el("div", "n", b.name));
-    box.appendChild(el("div", "d", b.domain));
-    box.appendChild(el("div", "p", b.purpose || ""));
-    if (b.notes) box.appendChild(el("div", "no", b.notes));
+    const box = element("div", "x230bcard d-" + b.domain);
+    box.appendChild(element("div", "n", b.name));
+    box.appendChild(element("div", "d", b.domain));
+    box.appendChild(element("div", "p", b.purpose || ""));
+    if (b.notes) box.appendChild(element("div", "no", b.notes));
     blocks.appendChild(box);
   }
   wrap.appendChild(card("Blocks", blocks));
 
   /* --- diagrams --- */
-  const diag = el("div", "x230diags");
+  const diag = element("div", "x230diags");
   (p.diagrams || []).forEach((d) => diag.appendChild(diagramCard(d)));
   wrap.appendChild(card("The three typical block diagrams", diag));
 
@@ -340,10 +340,10 @@ function build(p, report) {
   /* --- parameters --- */
   const audio = p.parameters.filter((x) => x.section === "audio");
   const rf = p.parameters.filter((x) => x.section === "rf");
-  const params = el("div");
-  params.appendChild(el("h4", null, "Microphone parameters (" + audio.length + ")"));
+  const params = element("div");
+  params.appendChild(element("h4", null, "Microphone parameters (" + audio.length + ")"));
   params.appendChild(paramTable(audio, blockName));
-  params.appendChild(el("h4", null, "Radio parameters (" + rf.length + ") — “?” marks a block the parameter may apply to"));
+  params.appendChild(element("h4", null, "Radio parameters (" + rf.length + ") — “?” marks a block the parameter may apply to"));
   params.appendChild(paramTable(rf, blockName));
   wrap.appendChild(card("Every parameter in the profile", params));
 
@@ -353,30 +353,30 @@ function build(p, report) {
   /* --- enumerations --- */
   const en = p.enumerations && p.enumerations.polar_pattern_position;
   if (en) {
-    const body = el("div");
-    body.appendChild(el("p", "x230sum2", en.description));
-    const t = el("table", "x230tab");
-    const h = el("tr");
-    ["Position", "Name", "Gradient coefficient"].forEach((x) => h.appendChild(el("th", null, x)));
+    const body = element("div");
+    body.appendChild(element("p", "x230sum2", en.description));
+    const t = element("table", "x230tab");
+    const h = element("tr");
+    ["Position", "Name", "Gradient coefficient"].forEach((x) => h.appendChild(element("th", null, x)));
     t.appendChild(h);
     for (const pos of en.positions) {
-      const tr = el("tr");
-      tr.appendChild(el("td", "nm", String(pos.position)));
-      tr.appendChild(el("td", null, pos.name));
-      tr.appendChild(el("td", null, pos.gradient == null ? "—" : String(pos.gradient)));
+      const tr = element("tr");
+      tr.appendChild(element("td", "nm", String(pos.position)));
+      tr.appendChild(element("td", null, pos.name));
+      tr.appendChild(element("td", null, pos.gradient == null ? "—" : String(pos.gradient)));
       t.appendChild(tr);
     }
     body.appendChild(t);
-    (en.notes || []).forEach((n) => body.appendChild(el("div", "x230no", n)));
+    (en.notes || []).forEach((n) => body.appendChild(element("div", "x230no", n)));
     wrap.appendChild(card("Polar pattern positions", body));
   }
 
   /* --- open issues --- */
   if (p.open_issues && p.open_issues.length) {
-    const ul = el("ul", "x230issues");
+    const ul = element("ul", "x230issues");
     for (const issue of p.open_issues) {
-      const li = el("li");
-      li.appendChild(el("span", "s", issue.source || "—"));
+      const li = element("li");
+      li.appendChild(element("span", "s", issue.source || "—"));
       li.appendChild(document.createTextNode(issue.summary));
       ul.appendChild(li);
     }
@@ -385,30 +385,30 @@ function build(p, report) {
 
   /* --- crosswalk --- */
   if (p.crosswalk) {
-    const body = el("div");
-    body.appendChild(el("p", "x230sum2", p.crosswalk.description));
-    const t = el("table", "x230tab");
-    const h = el("tr");
-    ["Catalogue pattern", "Profile position", "Gradient", "Note"].forEach((x) => h.appendChild(el("th", null, x)));
+    const body = element("div");
+    body.appendChild(element("p", "x230sum2", p.crosswalk.description));
+    const t = element("table", "x230tab");
+    const h = element("tr");
+    ["Catalogue pattern", "Profile position", "Gradient", "Note"].forEach((x) => h.appendChild(element("th", null, x)));
     t.appendChild(h);
     for (const row of p.crosswalk.pattern_positions || []) {
-      const tr = el("tr", row.position == null ? "open" : null);
-      tr.appendChild(el("td", "nm", row.corpus));
-      tr.appendChild(el("td", null, row.position == null ? "none" : row.position + " · " + row.position_name));
-      tr.appendChild(el("td", null, row.gradient == null ? "—" : String(row.gradient)));
-      tr.appendChild(el("td", null, row.note || ""));
+      const tr = element("tr", row.position == null ? "open" : null);
+      tr.appendChild(element("td", "nm", row.corpus));
+      tr.appendChild(element("td", null, row.position == null ? "none" : row.position + " · " + row.position_name));
+      tr.appendChild(element("td", null, row.gradient == null ? "—" : String(row.gradient)));
+      tr.appendChild(element("td", null, row.note || ""));
       t.appendChild(tr);
     }
     body.appendChild(t);
 
-    const legend = el("div", "x230legend");
+    const legend = element("div", "x230legend");
     for (const term of p.crosswalk.statuses || []) {
-      const item = el("div");
-      item.appendChild(el("span", "tag x230st s-" + term.key, term.label));
-      item.appendChild(el("span", null, term.description));
+      const item = element("div");
+      item.appendChild(element("span", "tag x230st s-" + term.key, term.label));
+      item.appendChild(element("span", null, term.description));
       legend.appendChild(item);
     }
-    body.appendChild(el("h4", null, "How a device page reports each parameter"));
+    body.appendChild(element("h4", null, "How a device page reports each parameter"));
     body.appendChild(legend);
     wrap.appendChild(card("Reading this catalogue against the profile", body, "x230cross"));
   }

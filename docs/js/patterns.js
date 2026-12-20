@@ -1,28 +1,28 @@
 /* The polar-pattern button bar. The buttons themselves — labels, which corpus
- * pattern names each one claims, which curves to draw — come from config. */
+ * pattern names each one claims, which curves to draw — come from config.json. */
 
-import { $, el } from "./dom.js";
-import { cfg, usable } from "./config.js";
+import { $, element } from "./dom.js";
+import { currentConfiguration, usable } from "./config.js";
 import { iconSvg } from "./polar.js";
 import { state } from "./state.js";
 
-export const patterns = () => usable(cfg().patterns);
+export const patterns = () => usable(currentConfiguration().patterns);
 
-export const patternByKey = (key) => patterns().find((p) => p.key === key);
+export const patternByKey = (key) => patterns().find((pattern) => pattern.key === key);
 
 export function renderPatternBar() {
   const bar = $("patbarButtons") || $("patbar");
   if (!bar) return;
   bar.innerHTML = "";
-  for (const p of patterns()) {
-    const b = el("button", "pat");
-    b.type = "button";
-    b.dataset.key = p.key;
-    b.title = p.label + " · " + p.count.toLocaleString() + " " + (p.noun || "mics");
-    b.setAttribute("aria-label", p.label);
-    b.setAttribute("aria-pressed", "false");
-    b.innerHTML = iconSvg(p.icon, p.glyph);
-    bar.appendChild(b);
+  for (const pattern of patterns()) {
+    const button = element("button", "pat");
+    button.type = "button";
+    button.dataset.key = pattern.key;
+    button.title = pattern.label + " · " + pattern.count.toLocaleString() + " " + (pattern.noun || "mics");
+    button.setAttribute("aria-label", pattern.label);
+    button.setAttribute("aria-pressed", "false");
+    button.innerHTML = iconSvg(pattern.icon, pattern.glyph);
+    bar.appendChild(button);
   }
 }
 
@@ -30,15 +30,15 @@ export function renderPatternBar() {
    kinds of question — "which polar patterns does it offer" and "is it a
    wireless system" — and OR-ing them is what lets cardioid + wireless mean
    "either", which is the only reading that returns anything at all. */
-export function patternPass(m) {
+export function patternPass(row) {
   if (!state.patterns.size) return true;
   for (const key of state.patterns) {
-    const p = patternByKey(key);
-    if (!p) continue;
-    if (p.kind) { if ((m.kind || "mic") === p.kind) return true; continue; }
-    if (p.multi && m.multi) return true;
-    if (p.tube && m.tube) return true;
-    if ((m.patterns || []).some((n) => p.match.includes(n))) return true;
+    const pattern = patternByKey(key);
+    if (!pattern) continue;
+    if (pattern.kind) { if ((row.kind || "mic") === pattern.kind) return true; continue; }
+    if (pattern.multi && row.multi) return true;
+    if (pattern.tube && row.tube) return true;
+    if ((row.patterns || []).some((name) => pattern.match.includes(name))) return true;
   }
   return false;
 }

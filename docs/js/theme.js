@@ -7,5 +7,5 @@
   try {
     var saved = localStorage.getItem("mic-theme");
     if (saved) document.documentElement.setAttribute("data-theme", saved);
-  } catch (e) { /* private mode: fall back to the media query */ }
+  } catch (storageError) { /* private mode: fall back to the media query */ }
 })();

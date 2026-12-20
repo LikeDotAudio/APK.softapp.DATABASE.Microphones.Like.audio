@@ -1,37 +1,37 @@
-/* The SDK seam — window.APKSoftapp (vendor/apk-softapp, a classic script that
+/* The SDK (Software Development Kit) seam — window.APKSoftapp (vendor/apk-softapp, a classic script that
    index.html loads before this module). A failure becomes what happened / why /
    do this, with Retry; without the SDK every helper here says so by returning
    false and the caller keeps its own plain line. */
 
-const sdk = () => window.APKSoftapp;
+const softwareDevelopmentKit = () => window.APKSoftapp;
 
 /* A non-2xx answer, carrying a problems-catalogue code (wire constants only). */
-export function httpError(res, file) {
-  const s = res.status;
-  const code = s === 404 || s === 410 ? "http_not_found"
-    : s === 401 || s === 403 ? "http_forbidden"
-    : s === 408 || s === 504 ? "timeout"
-    : s >= 500 ? "http_server_error" : "fetch_failed";
-  return Object.assign(new Error("HTTP " + s + " loading " + file), { code, status: s });
+export function httpError(response, file) {
+  const status = response.status;
+  const code = status === 404 || status === 410 ? "http_not_found"
+    : status === 401 || status === 403 ? "http_forbidden"
+    : status === 408 || status === 504 ? "timeout"
+    : status >= 500 ? "http_server_error" : "fetch_failed";
+  return Object.assign(new Error("HTTP " + status + " loading " + file), { code, status: status });
 }
 
 export const BUILD_STEP = "Generate the data first: python3 docs/build_data.py (nothing under docs/data/ is committed).";
 
 /* Draw `err` into `slot` (an element) as a problem card. → true when drawn. */
-export function problemInto(slot, err, { subject, onRetry, fix = [BUILD_STEP], code } = {}) {
-  const S = sdk();
-  if (!S || !slot) return false;
+export function problemInto(slot, error, { subject, onRetry, fix = [BUILD_STEP], code } = {}) {
+  const softapp = softwareDevelopmentKit();
+  if (!softapp || !slot) return false;
   // explain() names the code; problem() is what carries our own first steps.
-  const e = code ? null : S.explain(err, { subject });
-  const p = S.problem(code || e.code, { detail: code ? err && err.message : e.detail, subject, fix });
-  S.showProblem(p, { into: slot, onRetry });
+  const explained = code ? null : softapp.explain(error, { subject });
+  const problem = softapp.problem(code || explained.code, { detail: code ? error && error.message : explained.detail, subject, fix });
+  softapp.showProblem(problem, { into: slot, onRetry });
   return true;
 }
 
 export function describeApp() {
-  const S = sdk();
-  if (!S) return;
-  S.describe({
+  const softapp = softwareDevelopmentKit();
+  if (!softapp) return;
+  softapp.describe({
     name: "Microphones",
     does: "Browse microphones and wireless systems: polar patterns, frequency plots, signal chains, AES-X230 readings, tags, statistics and CSV export.",
     inputs: [

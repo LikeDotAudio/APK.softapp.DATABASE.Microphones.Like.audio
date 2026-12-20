@@ -100,12 +100,12 @@ export function route() {
 
 /* Push state back onto the controls — called after any programmatic change. */
 export function syncChips() {
-  document.querySelectorAll(".chip[data-type]").forEach((c) =>
-    c.classList.toggle("on", c.dataset.type === state.type));
-  document.querySelectorAll(".chip[data-trait]").forEach((c) =>
-    c.classList.toggle("on", state.traits.has(c.dataset.trait)));
-  document.querySelectorAll(".chip[data-avail]").forEach((c) =>
-    c.classList.toggle("on", state.currentOnly));
+  document.querySelectorAll(".chip[data-type]").forEach((chip) =>
+    chip.classList.toggle("on", chip.dataset.type === state.type));
+  document.querySelectorAll(".chip[data-trait]").forEach((chip) =>
+    chip.classList.toggle("on", state.traits.has(chip.dataset.trait)));
+  document.querySelectorAll(".chip[data-avail]").forEach((chip) =>
+    chip.classList.toggle("on", state.currentOnly));
   $("form").value = state.form;
   $("form").classList.toggle("on", state.form !== "all");
   $("price").value = state.price;
@@ -119,10 +119,10 @@ export function syncChips() {
     tagChip.innerHTML = iconSvg(null, "tag") + "<span>tag: " + state.tag + " ✕</span>";
   }
   $("reset").hidden = !filtersActive();
-  document.querySelectorAll("#patbar .pat").forEach((b) => {
-    const on = state.patterns.has(b.dataset.key);
-    b.classList.toggle("on", on);
-    b.setAttribute("aria-pressed", String(on));
+  document.querySelectorAll("#patbar .pat").forEach((button) => {
+    const on = state.patterns.has(button.dataset.key);
+    button.classList.toggle("on", on);
+    button.setAttribute("aria-pressed", String(on));
   });
 }
 
