@@ -1,7 +1,7 @@
 /* The Statistics view. Everything here is derived from index.json in the
  * browser — no extra fetch, and it always agrees with what the tree is showing.
  *
- * The series, colours, histogram bins and charted flags all come from config. */
+ * The series, colours, histogram bins and charted flags all come from config.json. */
 
 import { $, cap, element, money } from "./dom.js";
 import { currentConfiguration } from "./config.js";
@@ -11,16 +11,16 @@ import { buildExplorer } from "./explorer.js";
 import { patterns } from "./patterns.js";
 import { state } from "./state.js";
 
-const typeColor = (t) => (currentConfiguration().typeColors || {})[t || "unknown"] || "var(--faint)";
+const typeColor = (transducerType) => (currentConfiguration().typeColors || {})[transducerType || "unknown"] || "var(--faint)";
 
 /* Types outside the named series fold into one "other" slot. */
-const typeBucket = (t) => (currentConfiguration().typeSeriesKeys.includes(t) ? t : "other");
+const typeBucket = (transducerType) => (currentConfiguration().typeSeriesKeys.includes(transducerType) ? transducerType : "other");
 
 /* Does a model row carry the flag this attribute describes? */
-function attrHit(attr, r) {
-  if (attr.equals != null) return r[attr.field] === attr.equals;
-  if (attr.present) return r[attr.field] != null;
-  return !!r[attr.field];
+function attributeHit(attribute, row) {
+  if (attribute.equals != null) return row[attribute.field] === attribute.equals;
+  if (attribute.present) return row[attribute.field] != null;
+  return !!row[attribute.field];
 }
 
 export function renderStats() {
@@ -28,35 +28,35 @@ export function renderStats() {
   host.innerHTML = "";
   const wrap = element("div", "statswrap");
   const rows = allModels();
-  const n = rows.length;
+  const modelCount = rows.length;
 
   /* ---- headline tiles ---- */
-  const priced = rows.filter((r) => r.msrp != null).map((r) => r.msrp);
-  const years = rows.filter((r) => r.year).map((r) => r.year);
-  const types = new Map(countBy(rows, (r) => r.type || "unknown"));
-  const tile = (nVal, label, sub) => {
-    const t = element("div", "tile");
-    t.appendChild(element("div", "n", nVal));
-    t.appendChild(element("div", "l", label));
-    if (sub) t.appendChild(element("div", "sub2", sub));
-    return t;
+  const priced = rows.filter((row) => row.msrp != null).map((row) => row.msrp);
+  const years = rows.filter((row) => row.year).map((row) => row.year);
+  const types = new Map(countBy(rows, (row) => row.type || "unknown"));
+  const tile = (valueText, label, sub) => {
+    const tileElement = element("div", "tile");
+    tileElement.appendChild(element("div", "n", valueText));
+    tileElement.appendChild(element("div", "l", label));
+    if (sub) tileElement.appendChild(element("div", "sub2", sub));
+    return tileElement;
   };
-  const pct = (x) => ((x / n) * 100).toFixed(1) + "%";
+  const percentOf = (count) => ((count / modelCount) * 100).toFixed(1) + "%";
   const tiles = element("div", "tiles");
   tiles.append(
-    tile(n.toLocaleString(), "Microphones", "across " + state.index.total_brands + " brands"),
+    tile(modelCount.toLocaleString(), "Microphones", "across " + state.index.total_brands + " brands"),
     tile(String(state.index.total_brands), "Brands",
-      "median " + median(state.index.brands.map((b) => b.count)) + " models each"),
+      "median " + median(state.index.brands.map((brand) => brand.count)) + " models each"),
     tile(money(median(priced)), "Median MSRP", priced.length + " priced · " +
       money(Math.min(...priced)) + "–" + money(Math.max(...priced))),
-    tile(pct(types.get("condenser") || 0), "Condenser",
+    tile(percentOf(types.get("condenser") || 0), "Condenser",
       (types.get("dynamic") || 0) + " dynamic · " + (types.get("ribbon") || 0) + " ribbon"),
-    tile(String(rows.filter((r) => r.tube).length), "Tube mics",
-      pct(rows.filter((r) => r.tube).length) + " of catalogue"),
-    tile(String(rows.filter((r) => r.multi).length), "Multipattern",
-      pct(rows.filter((r) => r.multi).length) + " of catalogue"),
-    tile(pct(rows.filter((r) => r.avail === "discontinued").length), "Discontinued",
-      rows.filter((r) => r.avail === "current").length + " still current"),
+    tile(String(rows.filter((row) => row.tube).length), "Tube mics",
+      percentOf(rows.filter((row) => row.tube).length) + " of catalogue"),
+    tile(String(rows.filter((row) => row.multi).length), "Multipattern",
+      percentOf(rows.filter((row) => row.multi).length) + " of catalogue"),
+    tile(percentOf(rows.filter((row) => row.avail === "discontinued").length), "Discontinued",
+      rows.filter((row) => row.avail === "current").length + " still current"),
     tile(Math.min(...years) + "–" + Math.max(...years), "Release years",
       years.length + " dated models"),
   );
@@ -72,52 +72,52 @@ export function renderStats() {
   const figs = element("div", "figs");
 
   // Transducer type — each type keeps the hue it wears everywhere else.
-  const typeRows = countBy(rows, (r) => r.type || "unknown").map(([k, v]) => ({
-    label: cap(k), value: v, css: typeColor(k),
+  const typeRows = countBy(rows, (row) => row.type || "unknown").map(([transducerType, count]) => ({
+    label: cap(transducerType), value: count, css: typeColor(transducerType),
     onClick: () => { location.hash = "#/"; },
   }));
   figs.appendChild(figure("Transducer types",
     "Every microphone in the dataset, by capsule technology.",
-    hbars(typeRows, { total: n, labelWidth: 96 })));
+    hbars(typeRows, { total: modelCount, labelWidth: 96 })));
 
   // Polar patterns — grouped exactly like the header buttons.
-  const patRows = patterns().map((p) => ({
-    label: p.label.replace(/ \(.*\)$/, ""),
-    value: p.count,
+  const patternRows = patterns().map((pattern) => ({
+    label: pattern.label.replace(/ \(.*\)$/, ""),
+    value: pattern.count,
     css: "var(--s1)",
-  })).sort((a, b) => b.value - a.value);
+  })).sort((first, brand) => brand.value - first.value);
   figs.appendChild(figure("Polar patterns",
-    "A switchable mic counts once for every pattern it offers, so these sum past " + n + ".",
-    hbars(patRows, { total: n, labelWidth: 148 })));
+    "A switchable mic counts once for every pattern it offers, so these sum past " + modelCount + ".",
+    hbars(patternRows, { total: modelCount, labelWidth: 148 })));
 
   // Form factor
-  const formRows = countBy(rows, (r) => r.form || "unspecified")
-    .map(([k, v]) => ({ label: cap(k), value: v, css: "var(--s1)" }));
+  const formRows = countBy(rows, (row) => row.form || "unspecified")
+    .map(([form, count]) => ({ label: cap(form), value: count, css: "var(--s1)" }));
   figs.appendChild(figure("Form factors", "Body style as catalogued by the source.",
-    hbars(formRows, { total: n, labelWidth: 104 })));
+    hbars(formRows, { total: modelCount, labelWidth: 104 })));
 
   // Price distribution
   figs.appendChild(figure("Price distribution",
-    priced.length + " of " + n + " models carry an MSRP.",
-    histogram(currentConfiguration().priceHistogram.map((b) => ({
-      label: b.label,
-      value: priced.filter((p) => p >= b.min && (b.max == null || p < b.max)).length,
+    priced.length + " of " + modelCount + " models carry an MSRP.",
+    histogram(currentConfiguration().priceHistogram.map((bucket) => ({
+      label: bucket.label,
+      value: priced.filter((price) => price >= bucket.min && (bucket.max == null || price < bucket.max)).length,
     })))));
 
   // Releases by decade
-  const decades = countBy(rows.filter((r) => r.year), (r) => Math.floor(r.year / 10) * 10)
-    .sort((a, b) => a[0] - b[0]);
+  const decades = countBy(rows.filter((row) => row.year), (row) => Math.floor(row.year / 10) * 10)
+    .sort((first, second) => first[0] - second[0]);
   figs.appendChild(figure("Releases by decade", years.length + " models carry a release year.",
-    histogram(decades.map(([d, v]) => ({ label: d + "s", value: v })))));
+    histogram(decades.map(([decade, count]) => ({ label: decade + "s", value: count })))));
 
   // Attributes
-  const attrs = currentConfiguration().statAttributes.map((a) => ({
-    label: a.label,
-    value: rows.filter((r) => attrHit(a, r)).length,
+  const attributes = currentConfiguration().statAttributes.map((attribute) => ({
+    label: attribute.label,
+    value: rows.filter((row) => attributeHit(attribute, row)).length,
     css: "var(--s1)",
   }));
   figs.appendChild(figure("Attributes", "Share of the catalogue carrying each flag.",
-    hbars(attrs, { total: n, max: n, labelWidth: 110 })));
+    hbars(attributes, { total: modelCount, max: modelCount, labelWidth: 110 })));
 
   wrap.append(element("h2", "vh", "Distributions"), figs);
 
@@ -133,61 +133,61 @@ export function renderStats() {
 function buildTypeByBrand(rows) {
   const series = currentConfiguration().typeSeries;
   const view = { top: 25, order: "total" };
-  const fig = element("figure", "fig wide");
-  fig.appendChild(element("figcaption", null, "Transducer mix by brand"));
-  fig.appendChild(element("div", "note",
+  const figureElement = element("figure", "fig wide");
+  figureElement.appendChild(element("figcaption", null, "Transducer mix by brand"));
+  figureElement.appendChild(element("div", "note",
     "Bar length is the brand's catalogue size; segments are its split by type. " +
     "Click a brand to open it."));
 
   const bar = element("div", "figbar");
-  const mkSel = (label, options, onChange) => {
-    const s = element("select");
-    options.forEach((o) => {
-      const n = element("option", null, o.label);
-      n.value = o.key;
-      s.appendChild(n);
+  const makeSelect = (label, options, onChange) => {
+    const select = element("select");
+    options.forEach((option) => {
+      const optionElement = element("option", null, option.label);
+      optionElement.value = option.key;
+      select.appendChild(optionElement);
     });
-    s.addEventListener("change", () => { onChange(s.value); draw(); });
-    const w = element("label", null, label + " ");
-    w.style.cssText = "font-size:11.5px;color:var(--muted)";
-    w.appendChild(s);
-    return w;
+    select.addEventListener("change", () => { onChange(select.value); draw(); });
+    const wrapper = element("label", null, label + " ");
+    wrapper.style.cssText = "font-size:11.5px;color:var(--muted)";
+    wrapper.appendChild(select);
+    return wrapper;
   };
   bar.append(
-    mkSel("Show", currentConfiguration().brandChartTops, (v) => { view.top = +v; }),
-    mkSel("Order by", currentConfiguration().brandChartOrders, (v) => { view.order = v; }),
+    makeSelect("Show", currentConfiguration().brandChartTops, (value) => { view.top = +value; }),
+    makeSelect("Order by", currentConfiguration().brandChartOrders, (value) => { view.order = value; }),
   );
-  fig.appendChild(bar);
-  fig.appendChild(legendFor(series));
+  figureElement.appendChild(bar);
+  figureElement.appendChild(legendFor(series));
 
   const plot = element("div");
-  fig.appendChild(plot);
+  figureElement.appendChild(plot);
 
   function draw() {
     const byBrand = new Map();
-    for (const r of rows) {
-      let e = byBrand.get(r.brandSlug);
-      if (!e) {
-        e = { label: r.brand, slug: r.brandSlug, total: 0 };
-        series.forEach((s) => { e[s.key] = 0; });
-        byBrand.set(r.brandSlug, e);
+    for (const row of rows) {
+      let brandEntry = byBrand.get(row.brandSlug);
+      if (!brandEntry) {
+        brandEntry = { label: row.brand, slug: row.brandSlug, total: 0 };
+        series.forEach((seriesEntry) => { brandEntry[seriesEntry.key] = 0; });
+        byBrand.set(row.brandSlug, brandEntry);
       }
-      e.total++;
-      e[typeBucket(r.type)]++;
+      brandEntry.total++;
+      brandEntry[typeBucket(row.type)]++;
     }
     let list = [...byBrand.values()];
-    const share = (e, k) => e[k] / e.total;
-    if (view.order === "name") list.sort((a, b) => a.label.localeCompare(b.label));
-    else if (view.order === "total") list.sort((a, b) => b.total - a.total);
-    else list.sort((a, b) => share(b, view.order) - share(a, view.order) || b.total - a.total);
+    const share = (brandEntry, seriesKey) => brandEntry[seriesKey] / brandEntry.total;
+    if (view.order === "name") list.sort((first, brand) => first.label.localeCompare(brand.label));
+    else if (view.order === "total") list.sort((first, brand) => brand.total - first.total);
+    else list.sort((first, brand) => share(brand, view.order) - share(first, view.order) || brand.total - first.total);
     list = list.slice(0, view.top);
 
     plot.innerHTML = "";
-    plot.appendChild(stackedBars(list.map((e) => ({
-      label: e.label,
-      total: e.total,
-      onClick: () => { location.hash = "#/" + encodeURIComponent(e.slug); },
-      parts: series.map((s) => ({ label: s.label, value: e[s.key], css: s.css })),
+    plot.appendChild(stackedBars(list.map((brandEntry) => ({
+      label: brandEntry.label,
+      total: brandEntry.total,
+      onClick: () => { location.hash = "#/" + encodeURIComponent(brandEntry.slug); },
+      parts: series.map((seriesEntry) => ({ label: seriesEntry.label, value: brandEntry[seriesEntry.key], css: seriesEntry.css })),
     })), { labelWidth: 168 }));
     if (view.top < 999) {
       plot.appendChild(element("div", "note",
@@ -195,5 +195,5 @@ function buildTypeByBrand(rows) {
     }
   }
   draw();
-  return fig;
+  return figureElement;
 }
