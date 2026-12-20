@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Normalise the RF wireless dataset into records the browser can file.
+"""Normalise the RF (Radio Frequency) wireless dataset into records the browser can file.
 
 The source is nested Manufacturer -> Model -> Range, with every value a string.
 This flattens it to one record per model, keeping the ranges as an ordered list:
@@ -20,7 +20,7 @@ from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-SRC = os.path.join(ROOT, "Research", "Wireless Microphone_RF_Components.json")
+SOURCE = os.path.join(ROOT, "Research", "Wireless Microphone_RF_Components.json")
 
 # Manufacturer keys in the RF source that are the same company as a microphone
 # brand already in the index. Anything not listed here becomes a new brand, so
@@ -32,9 +32,9 @@ BRAND_ALIASES = {
 
 
 def slug_part(value):
-    """URL/filesystem-safe fragment, collapsing runs of separators."""
-    s = re.sub(r"[^A-Za-z0-9._-]+", "-", str(value)).strip("-")
-    return s or "x"
+    """URL (Uniform Resource Locator) and filesystem safe fragment, collapsing runs of separators."""
+    slug = re.sub(r"[^A-Za-z0-9._-]+", "-", str(value)).strip("-")
+    return slug or "x"
 
 
 def to_float(value):
@@ -44,49 +44,49 @@ def to_float(value):
         return None
 
 
-def to_int(value):
-    f = to_float(value)
-    return int(f) if f is not None and f == int(f) else None
+def to_integer(value):
+    number = to_float(value)
+    return int(number) if number is not None and number == int(number) else None
 
 
 def setting(raw):
-    """A coordination field: either a spacing in MHz or one of the source tokens."""
+    """A coordination field: either a spacing in megahertz or one of the source tokens."""
     text = "" if raw is None else str(raw).strip()
     low = text.lower()
     if low == "default":
         return {"mode": "default", "mhz": None, "raw": text}
     if low == "disabled":
         return {"mode": "disabled", "mhz": None, "raw": text}
-    mhz = to_float(text)
-    if mhz is None:
+    megahertz = to_float(text)
+    if megahertz is None:
         return {"mode": "default", "mhz": None, "raw": text}
-    return {"mode": "value", "mhz": mhz, "raw": text}
+    return {"mode": "value", "mhz": megahertz, "raw": text}
 
 
-def mhz(value):
+def rounded_megahertz(value):
     """Trim float noise so 541.5 doesn't print as 541.5000000001."""
     return None if value is None else round(value, 4)
 
 
 def build_ranges(model_ranges, warn, where):
     rows = []
-    for key, rec in model_ranges.items():
-        if not isinstance(rec, dict):
+    for key, range_entry in model_ranges.items():
+        if not isinstance(range_entry, dict):
             warn("%s range %r is not an object" % (where, key))
             continue
-        start = to_float(rec.get("start_freq"))
-        end = to_float(rec.get("end_freq"))
+        start = to_float(range_entry.get("start_freq"))
+        end = to_float(range_entry.get("end_freq"))
         if start is None or end is None:
             warn("%s range %r has no usable start/end frequency" % (where, key))
         if start is not None and end is not None and end < start:
             warn("%s range %r ends below where it starts (%s–%s)" % (where, key, start, end))
             start, end = end, start
-        band = (rec.get("vhf_uhf") or "").strip().upper() or None
+        band = (range_entry.get("vhf_uhf") or "").strip().upper() or None
         if band not in ("UHF", "VHF", None):
             warn("%s range %r has an unknown band %r" % (where, key, band))
             band = None
 
-        # The source carries a nameless 0 Hz row as its "nothing selected"
+        # The source carries a nameless 0 hertz row as its "nothing selected"
         # placeholder. Filing that as a product would put a radio that tunes
         # nowhere in the catalogue and drag the spectrum axis down to zero.
         if not str(key).strip() and not start and not end:
@@ -94,19 +94,19 @@ def build_ranges(model_ranges, warn, where):
             continue
         rows.append({
             "key": str(key),
-            "name": str(rec.get("range") or key),
-            "start_mhz": mhz(start),
-            "end_mhz": mhz(end),
-            "width_mhz": mhz(end - start) if start is not None and end is not None else None,
-            "presets": to_int(rec.get("num_presets")),
-            "prebuilt": str(rec.get("prebuilt")).strip().lower() == "true",
+            "name": str(range_entry.get("range") or key),
+            "start_mhz": rounded_megahertz(start),
+            "end_mhz": rounded_megahertz(end),
+            "width_mhz": rounded_megahertz(end - start) if start is not None and end is not None else None,
+            "presets": to_integer(range_entry.get("num_presets")),
+            "prebuilt": str(range_entry.get("prebuilt")).strip().lower() == "true",
             "band": band,
-            "bandwidth": setting(rec.get("bandwidth")),
-            "imd_3": setting(rec.get("imd_3")),
-            "imd_3_tx_3rd": setting(rec.get("imd_3_tx_3rd")),
-            "imd_5": setting(rec.get("imd_5")),
+            "bandwidth": setting(range_entry.get("bandwidth")),
+            "imd_3": setting(range_entry.get("imd_3")),
+            "imd_3_tx_3rd": setting(range_entry.get("imd_3_tx_3rd")),
+            "imd_5": setting(range_entry.get("imd_5")),
         })
-    rows.sort(key=lambda r: (r["start_mhz"] is None, r["start_mhz"] or 0, r["key"]))
+    rows.sort(key=lambda row: (row["start_mhz"] is None, row["start_mhz"] or 0, row["key"]))
     return rows
 
 
@@ -121,22 +121,22 @@ def describe(bands, ranges, start, end):
 
 def load(warn):
     """Every RF model as a normalised record, or [] when the source is absent."""
-    if not os.path.exists(SRC):
+    if not os.path.exists(SOURCE):
         return []
 
-    with open(SRC, encoding="utf-8") as fh:
-        raw = json.load(fh)
+    with open(SOURCE, encoding="utf-8") as file_handle:
+        raw = json.load(file_handle)
 
     records = []
-    for mfr_key, models in raw.items():
+    for manufacturer_key, models in raw.items():
         if not isinstance(models, dict):
-            warn("manufacturer %r is not an object" % mfr_key)
+            warn("manufacturer %r is not an object" % manufacturer_key)
             continue
-        brand_slug = BRAND_ALIASES.get(mfr_key, slug_part(mfr_key))
+        brand_slug = BRAND_ALIASES.get(manufacturer_key, slug_part(manufacturer_key))
         used = set()
 
         for model_key, model_ranges in models.items():
-            where = "%s / %s" % (mfr_key, model_key)
+            where = "%s / %s" % (manufacturer_key, model_key)
             if not isinstance(model_ranges, dict) or not model_ranges:
                 warn("%s has no ranges" % where)
                 continue
@@ -150,36 +150,36 @@ def load(warn):
             # brand; the counter only fires if two model names slug alike.
             base = "rf-" + slug_part(model_key)
             model_slug = base
-            n = 2
+            suffix_number = 2
             while model_slug in used:
-                model_slug = "%s-%d" % (base, n)
-                n += 1
+                model_slug = "%s-%d" % (base, suffix_number)
+                suffix_number += 1
             used.add(model_slug)
 
-            starts = [r["start_mhz"] for r in ranges if r["start_mhz"] is not None]
-            ends = [r["end_mhz"] for r in ranges if r["end_mhz"] is not None]
-            widths = [r["width_mhz"] for r in ranges if r["width_mhz"] is not None]
-            presets = [r["presets"] for r in ranges if r["presets"] is not None]
+            starts = [range_row["start_mhz"] for range_row in ranges if range_row["start_mhz"] is not None]
+            ends = [range_row["end_mhz"] for range_row in ranges if range_row["end_mhz"] is not None]
+            widths = [range_row["width_mhz"] for range_row in ranges if range_row["width_mhz"] is not None]
+            presets = [range_row["presets"] for range_row in ranges if range_row["presets"] is not None]
             bands = []
-            for r in ranges:
-                if r["band"] and r["band"] not in bands:
-                    bands.append(r["band"])
+            for range_row in ranges:
+                if range_row["band"] and range_row["band"] not in bands:
+                    bands.append(range_row["band"])
 
             start = min(starts) if starts else None
             end = max(ends) if ends else None
 
             records.append({
                 "source": {
-                    "dataset": os.path.basename(SRC),
-                    "manufacturer_key": mfr_key,
+                    "dataset": os.path.basename(SOURCE),
+                    "manufacturer_key": manufacturer_key,
                     "model_key": str(model_key),
                     "brand_slug": brand_slug,
                     "model_slug": model_slug,
                 },
                 "identity": {
-                    "manufacturer": mfr_key,
+                    "manufacturer": manufacturer_key,
                     "model": str(model_key),
-                    "full_name": "%s %s" % (mfr_key, model_key),
+                    "full_name": "%s %s" % (manufacturer_key, model_key),
                 },
                 "classification": {
                     "kind": "rf",
@@ -192,8 +192,8 @@ def load(warn):
                     "coverage": {
                         "start_mhz": start,
                         "end_mhz": end,
-                        "span_mhz": mhz(end - start) if start is not None and end is not None else None,
-                        "tunable_mhz": mhz(sum(widths)) if widths else None,
+                        "span_mhz": rounded_megahertz(end - start) if start is not None and end is not None else None,
+                        "tunable_mhz": rounded_megahertz(sum(widths)) if widths else None,
                     },
                     "presets": {
                         "min": min(presets) if presets else None,
@@ -203,22 +203,22 @@ def load(warn):
                 },
             })
 
-    records.sort(key=lambda r: (r["source"]["brand_slug"].lower(), r["identity"]["model"].lower()))
+    records.sort(key=lambda record: (record["source"]["brand_slug"].lower(), record["identity"]["model"].lower()))
     return records
 
 
-def model_row(rec):
-    """The compact index row, shaped so RF systems sit in the same lists as mics.
+def model_row(record):
+    """The compact index row, shaped so RF systems sit in the same lists as microphones.
 
     `kind` is what the Wireless tab and the badges key off; `type` is set to
     "wireless" so the main tab's transducer facet has somewhere to put them.
     """
-    cov = rec["rf"]["coverage"]
+    coverage = record["rf"]["coverage"]
     return {
-        "slug": rec["source"]["model_slug"],
+        "slug": record["source"]["model_slug"],
         "kind": "rf",
-        "model": rec["identity"]["model"],
-        "subtitle": rec["classification"]["subtitle"],
+        "model": record["identity"]["model"],
+        "subtitle": record["classification"]["subtitle"],
         "type": "wireless",
         "form": None,
         "tube": False,
@@ -230,17 +230,17 @@ def model_row(rec):
         "year": None,
         "patterns": [],
         "thumb": None,
-        "bands": rec["classification"]["bands"],
-        "ranges": rec["rf"]["range_count"],
-        "mhzLow": cov["start_mhz"],
-        "mhzHigh": cov["end_mhz"],
-        "presetMax": rec["rf"]["presets"]["max"],
+        "bands": record["classification"]["bands"],
+        "ranges": record["rf"]["range_count"],
+        "mhzLow": coverage["start_mhz"],
+        "mhzHigh": coverage["end_mhz"],
+        "presetMax": record["rf"]["presets"]["max"],
     }
 
 
 def by_brand(records):
     """Records grouped by the brand slug they file under."""
     groups = defaultdict(list)
-    for rec in records:
-        groups[rec["source"]["brand_slug"]].append(rec)
+    for record in records:
+        groups[record["source"]["brand_slug"]].append(record)
     return groups

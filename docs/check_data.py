@@ -18,8 +18,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
-# What docs/js reads off config at boot (config.js, filters.js, explorer.js, csv.js, stats.js).
-CONFIG_LISTS = ("types", "forms", "kinds", "sorts", "patterns", "explorerColumns", "csvColumns",
+# What docs/js reads off config.json at boot (config.js, filters.js, explorer.js, csv.js, stats.js).
+CONFIGURATION_LISTS = ("types", "forms", "kinds", "sorts", "patterns", "explorerColumns", "csvColumns",
                 "priceBands", "availability", "statAttributes", "typeSeriesKeys")
 
 
@@ -29,23 +29,23 @@ def load(name, failures):
         failures.append(f"data/{name} is missing")
         return None
     try:
-        with open(path, encoding="utf-8") as fh:
-            return json.load(fh)
-    except ValueError as e:
-        failures.append(f"data/{name} is not JSON: {e}")
+        with open(path, encoding="utf-8") as file_handle:
+            return json.load(file_handle)
+    except ValueError as parse_error:
+        failures.append(f"data/{name} is not JSON: {parse_error}")
         return None
 
 
 def main():
     failures = []
-    config = load("config.json", failures)
-    if config is not None:
-        for key in CONFIG_LISTS:
-            if not config.get(key):
+    configuration = load("config.json", failures)
+    if configuration is not None:
+        for key in CONFIGURATION_LISTS:
+            if not configuration.get(key):
                 failures.append(f"config.json: `{key}` is missing or empty")
-        if not isinstance(config.get("page"), int) or config["page"] <= 0:
+        if not isinstance(configuration.get("page"), int) or configuration["page"] <= 0:
             failures.append("config.json: `page` is not a positive integer")
-        corpus = config.get("corpus") or {}
+        corpus = configuration.get("corpus") or {}
         for key in ("built", "source_sha256", "microphones", "rf", "brands"):
             if key not in corpus:
                 failures.append(f"config.json: corpus stamp lacks `{key}`")
@@ -56,16 +56,16 @@ def main():
             failures.append("index.json: no models or no brands")
         if index.get("total_brands") != len(brands):
             failures.append(f"index.json: total_brands {index.get('total_brands')} != {len(brands)} listed")
-        if sum(b.get("count", 0) for b in brands) != index.get("total_models"):
+        if sum(brand.get("count", 0) for brand in brands) != index.get("total_models"):
             failures.append("index.json: brand counts do not add up to total_models")
-        for b in brands:
-            detail = load(os.path.join("brands", b["file"] + ".json"), failures)
-            if detail is not None and len(detail) != b["count"]:
-                failures.append(f"brands/{b['file']}.json holds {len(detail)} records, index says {b['count']}")
+        for brand in brands:
+            detail = load(os.path.join("brands", brand["file"] + ".json"), failures)
+            if detail is not None and len(detail) != brand["count"]:
+                failures.append(f"brands/{brand['file']}.json holds {len(detail)} records, index says {brand['count']}")
     for name in ("rf.json", "tags.json", "x230.json", "x230_report.json"):
         load(name, failures)
-    for f in failures[:40]:
-        print("FAIL", f)
+    for failure in failures[:40]:
+        print("FAIL", failure)
     if failures:
         print(f"{len(failures)} problem(s) in docs/data/")
         return 1

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""The controlled vocabularies the browser's UI is built from.
+"""The controlled vocabularies the browser's UI (User Interface) is built from.
 
 Everything the page offers as a choice — transducer types, form factors, polar
-pattern buttons, price bands, sort orders, table and CSV columns — is described
+pattern buttons, price bands, sort orders, table and CSV (Comma-Separated Values) columns — is described
 here and shipped as data/config.json. The page holds no vocabulary of its own,
 so adding a facet or a CSV column is an edit to this file plus a rebuild, with
 no markup or JavaScript to touch.
 
 Entries carrying `match` or `path` are checked against the corpus at build time
-(see build_config), which is what stops the UI from quietly offering a filter
+(see build_configuration in build_data.py), which is what stops the UI from quietly offering a filter
 the data can never satisfy.
 """
 
@@ -35,7 +35,7 @@ TYPES = [
     {"key": "unknown", "label": "Unclassified", "glyph": "unknown"},
 ]
 
-# What a catalogue entry is. Microphones and RF systems keep separate record
+# What a catalogue entry is. Microphones and RF (Radio Frequency) systems keep separate record
 # schemas but share the brand tree and the model list, so every index row says
 # which of the two it is.
 KINDS = [
@@ -57,7 +57,7 @@ FORM_LABELS = {
 # Boolean columns on a model row that read well as a toggle.
 TRAITS = []
 
-# MSRP bands, [min, max) in dollars. `none` selects mics with no listed price.
+# MSRP (Manufacturer's Suggested Retail Price) bands, [`min`, `max`) in dollars. `none` selects microphones with no listed price.
 PRICE_BANDS = [
     {"key": "any", "label": "Any price"},
     {"key": "0-100", "label": "Under $100", "min": 0, "max": 100},
@@ -83,7 +83,7 @@ SORTS = [
 # The score is a measure of this dataset against the profile, not of the
 # microphone against the standard — no record here publishes an AES70 device
 # model, so a high score means the catalogue is well documented, not that the
-# microphone is compliant. [min, max) in percent.
+# microphone is compliant. [`min`, `max`) in percent.
 X230_BANDS = [
     {"key": "any", "label": "Any X230 score"},
     {"key": "0-20", "label": "Under 20%", "min": 0, "max": 20},
@@ -196,7 +196,7 @@ RF_RANGE_COLUMNS = [
 
 # ---------------------------------------------------------- signal chain
 
-# Block diagrams, in the spirit of the AES X230 typical-block-diagram sheets.
+# Block diagrams, in the spirit of the AES (Audio Engineering Society) X230 typical-block-diagram sheets.
 #
 # Each entry is one block in a left-to-right signal chain. `source` names an
 # extractor in js/chain.js that reads the record and returns the block's caption
@@ -205,11 +205,11 @@ RF_RANGE_COLUMNS = [
 #
 # `optional` blocks are omitted when their extractor finds nothing, which is
 # what makes the drawing specific to one microphone rather than a generic
-# diagram: a mic with no pad simply has no attenuator in its chain.
+# diagram: a microphone with no pad simply has no attenuator in its chain.
 #
 #   shape:  box | circle | triangle | antenna
 #   flow:   audio (default) | digital | rf | control | power
-MIC_CHAIN = [
+MICROPHONE_CHAIN = [
     {"key": "transducer", "label": "TRANSDUCER", "shape": "circle", "source": "transducer"},
     {"key": "matrix", "label": "PATTERN MATRIX", "source": "patternMatrix", "optional": True},
     {"key": "pad", "label": "ATTENUATOR", "source": "pads", "optional": True},
@@ -285,7 +285,7 @@ TYPE_COLORS = {
     "unknown": "var(--faint)",
 }
 
-# Buckets for the price histogram, [min, max) in dollars.
+# Buckets for the price histogram, [`min`, `max`) in dollars.
 PRICE_HISTOGRAM = [
     {"label": "< $100", "min": 0, "max": 100},
     {"label": "$100–249", "min": 100, "max": 250},
@@ -298,7 +298,7 @@ PRICE_HISTOGRAM = [
 
 # Flags charted on the "Attributes" figure. `field` is a boolean model-row
 # column; `equals` matches a string column instead.
-STAT_ATTRIBUTES = [
+STATISTIC_ATTRIBUTES = [
     {"label": "Tube", "field": "tube"},
     {"label": "Multipattern", "field": "multi"},
     {"label": "Stereo", "field": "stereo"},
@@ -339,7 +339,7 @@ EXPLORER_COLUMNS = [
 
 # The CSV export. `path` is a dotted path into a full microphone record.
 #   kind omitted    value at `path`
-#   bool            value at `path` as yes/no
+#   `bool`          value at `path` as yes/no
 #   list            array at `path`, joined; `field` picks one key off each item
 #   perPattern      one entry per pickup pattern, prefixed when there are several
 #   freqPerPattern  same, formatted as a frequency range

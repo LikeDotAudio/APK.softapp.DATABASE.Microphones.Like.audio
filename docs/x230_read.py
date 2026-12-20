@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reading a catalogue record as an AES-X230 profile instance.
+"""Reading a catalogue record as an AES (Audio Engineering Society) X230 profile instance.
 
 X230 describes a microphone as a set of AES70 control objects. This catalogue
 describes microphones as specification sheets. The two are not the same kind of
@@ -31,7 +31,7 @@ import re
 
 RF_BLOCKS = ["transmitter", "receiver", "analyzer", "manager", "xmit_antenna", "rcv_antenna"]
 
-# Wire codes for the compact report. A full report is 15 KB of which most is
+# Wire codes for the compact report. A full report is 15 kilobytes of which most is
 # prose and profile metadata the browser already holds, so what ships is the
 # per-record part only: statuses, values, evidence, and indices into a wordbook
 # of the strings every record shares.
@@ -43,7 +43,7 @@ STATUS_CODE = {"mapped": "m", "absent": "a", "unknown": "u", "undefined-in-profi
 CONTROL_NOTE_FALLBACK = "This catalogue does not publish AES70 device models."
 
 
-def num(value, unit=""):
+def format_number(value, unit=""):
     """Match the browser's number formatting: grouped, at most two decimals."""
     if value is None:
         return None
@@ -62,67 +62,67 @@ class Reader:
         self.profile = profile
         cross = profile.get("crosswalk") or {}
         self.patterns = {row["corpus"]: row for row in cross.get("pattern_positions") or []}
-        self.digital = [s.lower() for s in (cross.get("digital_connectors") or {}).get("match") or []]
+        self.digital = [connector_name.lower() for connector_name in (cross.get("digital_connectors") or {}).get("match") or []]
         self.control_note = cross.get("control_note") or CONTROL_NOTE_FALLBACK
         self.not_scorable = {row["key"]: row["why"]
                              for row in (cross.get("not_scorable") or {}).get("keys") or []}
 
     # ---------------------------------------------------------------- helpers
 
-    def digital_connector(self, rec):
+    def digital_connector(self, record):
         """The connector is the only thing in the record that says a microphone
-        converts on board — and therefore that it has an ADC block at all."""
-        for iface in (rec.get("specifications") or {}).get("interfaces") or []:
-            conn = (iface.get("connector") or "").lower()
-            if any(w in conn for w in self.digital):
-                return iface["connector"]
+        converts on board — and therefore that it has an ADC (Analogue-to-Digital Converter) block at all."""
+        for interface in (record.get("specifications") or {}).get("interfaces") or []:
+            connector = (interface.get("connector") or "").lower()
+            if any(digital_name in connector for digital_name in self.digital):
+                return interface["connector"]
         return None
 
     @staticmethod
-    def pattern_names(rec):
+    def pattern_names(record):
         """Distinct pattern names, preferring the normalised form."""
-        out = []
-        for row in (rec.get("specifications") or {}).get("pickup_patterns") or []:
+        names = []
+        for row in (record.get("specifications") or {}).get("pickup_patterns") or []:
             name = row.get("pattern_base") or row.get("pattern")
-            if name and name != "None" and name not in out:
-                out.append(name)
-        return out
+            if name and name != "None" and name not in names:
+                names.append(name)
+        return names
 
     @staticmethod
-    def switched_list(rec, field, label, fmt):
+    def switched_list(record, field, label, formatter):
         """Pads and filters share a shape, and the same three-way answer: the
         column is missing (unknown), present and empty (absent), or has rows."""
-        spec = rec.get("specifications") or {}
-        if field not in spec:
+        specifications = record.get("specifications") or {}
+        if field not in specifications:
             return {"status": "unknown", "why": "This page carries no pads-and-filters column."}
-        rows = spec.get(field) or []
+        rows = specifications.get(field) or []
         if not rows:
             return {
                 "status": "absent",
                 "why": "The pads-and-filters column is present and lists no %s." % label,
                 "evidence": [("specifications." + field, "[]")],
             }
-        local = any(re.search(r"switch", (r.get("mechanism") or r.get("raw") or ""), re.I)
-                    for r in rows)
+        local = any(re.search(r"switch", (row.get("mechanism") or row.get("raw") or ""), re.I)
+                    for row in rows)
         return {
-            "values": [fmt(r) for r in rows],
+            "values": [formatter(row) for row in rows],
             "access": "local" if local else None,
             "why": ("The source marks this “Via Switch”: a function on the microphone, "
                     "not an object a controller can reach.") if local else None,
-            "evidence": [("specifications." + field + "[].raw", r.get("raw")) for r in rows],
+            "evidence": [("specifications." + field + "[].raw", row.get("raw")) for row in rows],
         }
 
     # ------------------------------------------------------ block instantiation
 
-    def block_states(self, rec, kind):
+    def block_states(self, record, kind):
         """Decided once per device. Every parameter inside a block that is not
         instantiated is not-applicable, so the reasoning is stated once instead
         of thirty times down the table."""
-        out = {}
+        states = {}
 
         def put(keys, status, why):
             for key in keys:
-                out[key] = {"status": status, "why": why}
+                states[key] = {"status": status, "why": why}
 
         if kind == "rf":
             put(["preamp", "processor", "adc", "utility"], "unknown",
@@ -135,28 +135,28 @@ class Reader:
                 "The dataset describes a system, not the coordination hardware around it.")
             put(["xmit_antenna", "rcv_antenna"], "unknown",
                 "Antennas are not itemised in the dataset, and the profile marks them optional anyway.")
-            return out
+            return states
 
-        conn = self.digital_connector(rec)
+        connector = self.digital_connector(record)
         put(["preamp"], "instantiated",
             "Every microphone has an analog front end: pattern, pad, low-cut and rated sensitivity "
             "all sit here.")
         put(["device"], "instantiated", "Manufacturer and model name the device.")
-        if conn:
-            put(["adc"], "instantiated", "Converts on board — the interface is %s." % conn)
+        if connector:
+            put(["adc"], "instantiated", "Converts on board — the interface is %s." % connector)
             put(["processor", "utility"], "unknown",
                 "A microphone that converts on board may process and may carry utility objects; "
                 "the catalogue does not say.")
         else:
-            ifaces = (rec.get("specifications") or {}).get("interfaces") or []
-            first = ifaces[0].get("connector") if ifaces else None
+            interfaces = (record.get("specifications") or {}).get("interfaces") or []
+            first = interfaces[0].get("connector") if interfaces else None
             put(["adc"], "not-instantiated",
                 "Analog output only" + (" — %s." % first if first else "."))
             put(["processor", "utility"], "not-instantiated",
                 "An analog microphone with no converter has nothing downstream to process and no "
                 "utility objects to expose.")
         put(RF_BLOCKS, "not-instantiated", "A wired microphone carries no radio blocks.")
-        return out
+        return states
 
     # ------------------------------------------------------------- extractors
     # Each returns the fields of one report row, or {"status", "why"} to
@@ -166,25 +166,25 @@ class Reader:
     # ---- shared: device identity is the one part both record kinds can answer
 
     @staticmethod
-    def _manufacturer(rec):
-        name = rec["identity"].get("manufacturer")
+    def _manufacturer(record):
+        name = record["identity"].get("manufacturer")
         return {"value": name, "access": "read-only",
                 "evidence": [("identity.manufacturer", name)]}
 
     @staticmethod
-    def _serial_number(rec):
+    def _serial_number(record):
         return {"status": "unknown",
                 "why": "A per-unit value. This catalogue describes models, so there is nothing "
                        "that could fill it."}
 
     @staticmethod
-    def _user_label(rec):
+    def _user_label(record):
         return {"status": "unknown",
                 "why": "Set by whoever installs the device. Not a catalogue fact at all."}
 
     @staticmethod
-    def _type(rec):
-        subtitle = rec["classification"].get("subtitle")
+    def _type(record):
+        subtitle = record["classification"].get("subtitle")
         return {
             "value": subtitle,
             "evidence": [("classification.subtitle", subtitle or "—")],
@@ -195,22 +195,22 @@ class Reader:
 
     # ---- microphone
 
-    def _pad(self, rec):
-        return self.switched_list(rec, "pads", "pad", lambda p: (
-            num(p["value_db"], " dB") if p.get("value_db") is not None else p.get("raw")))
+    def _pad(self, record):
+        return self.switched_list(record, "pads", "pad", lambda pad: (
+            format_number(pad["value_db"], " dB") if pad.get("value_db") is not None else pad.get("raw")))
 
-    def _low_cut(self, rec):
-        def fmt(f):
-            bits = [num(f["frequency_hz"], " Hz") if f.get("frequency_hz") is not None else None,
-                    f.get("slope")]
-            return ", ".join(b for b in bits if b) or f.get("raw")
-        return self.switched_list(rec, "filters", "filter", fmt)
+    def _low_cut(self, record):
+        def format_filter(filter_row):
+            bits = [format_number(filter_row["frequency_hz"], " Hz") if filter_row.get("frequency_hz") is not None else None,
+                    filter_row.get("slope")]
+            return ", ".join(bit for bit in bits if bit) or filter_row.get("raw")
+        return self.switched_list(record, "filters", "filter", format_filter)
 
-    def _polar_pattern(self, rec):
-        names = self.pattern_names(rec)
+    def _polar_pattern(self, record):
+        names = self.pattern_names(record)
         if not names:
             return {"status": "unknown", "why": "This page lists no pickup pattern."}
-        multi = bool(rec["classification"].get("is_multipattern"))
+        multi = bool(record["classification"].get("is_multipattern"))
         rows, unplaced = [], []
         for name in names:
             cross = self.patterns.get(name)
@@ -230,16 +230,16 @@ class Reader:
         return {
             "values": rows,
             "access": "local" if multi else "read-only",
-            "evidence": [("specifications.pickup_patterns[].pattern_base", n) for n in names],
+            "evidence": [("specifications.pickup_patterns[].pattern_base", name) for name in names],
             "why": why,
         }
 
-    def _pattern_parameter(self, rec):
+    def _pattern_parameter(self, record):
         """The profile publishes a gradient coefficient for exactly three
         patterns. Deriving the other seven would be inventing numbers the
         standard withheld."""
-        placed = [self.patterns.get(n) for n in self.pattern_names(rec)]
-        placed = [c for c in placed if c and c.get("gradient") is not None]
+        placed = [self.patterns.get(name) for name in self.pattern_names(record)]
+        placed = [crosswalk_row for crosswalk_row in placed if crosswalk_row and crosswalk_row.get("gradient") is not None]
         if not placed:
             return {
                 "status": "unknown",
@@ -247,77 +247,77 @@ class Reader:
                        "figure-8 (1). None of this microphone's patterns is one of them.",
             }
         return {
-            "values": ["%s → [1, %s]" % (c["position_name"], num(c["gradient"])) for c in placed],
+            "values": ["%s → [1, %s]" % (crosswalk_row["position_name"], format_number(crosswalk_row["gradient"])) for crosswalk_row in placed],
             "access": "read-only",
-            "evidence": [("specifications.pickup_patterns[].pattern_base", c["corpus"]) for c in placed],
+            "evidence": [("specifications.pickup_patterns[].pattern_base", crosswalk_row["corpus"]) for crosswalk_row in placed],
             "why": "Derived from the pattern rather than published: Value[1] is the order, "
                    "Value[2] the first-order coefficient.",
         }
 
     @staticmethod
-    def _sensitivity(rec):
-        rows = [p for p in (rec.get("specifications") or {}).get("pickup_patterns") or []
-                if p.get("sensitivity_mv_pa") is not None]
+    def _sensitivity(record):
+        rows = [pattern_row for pattern_row in (record.get("specifications") or {}).get("pickup_patterns") or []
+                if pattern_row.get("sensitivity_mv_pa") is not None]
         if not rows:
             return {"status": "unknown", "why": "No sensitivity figure is published for this microphone."}
         many = len(rows) > 1
         return {
-            "values": [("%s: " % (p.get("pattern_base") or p.get("pattern")) if many else "") +
-                       num(p["sensitivity_mv_pa"], " mV/Pa") for p in rows],
+            "values": [("%s: " % (pattern_row.get("pattern_base") or pattern_row.get("pattern")) if many else "") +
+                       format_number(pattern_row["sensitivity_mv_pa"], " mV/Pa") for pattern_row in rows],
             "access": "read-only",
             "evidence": [("specifications.pickup_patterns[].sensitivity_mv_pa",
-                          num(p["sensitivity_mv_pa"], " mV/Pa")) for p in rows],
+                          format_number(pattern_row["sensitivity_mv_pa"], " mV/Pa")) for pattern_row in rows],
             "why": "Rated sensitivity — which the profile notes is quoted relative to 0 dB gain.",
         }
 
     @staticmethod
     def _unknown(why):
-        return lambda rec: {"status": "unknown", "why": why}
+        return lambda record: {"status": "unknown", "why": why}
 
     # ---- wireless
 
     @staticmethod
-    def _rf_frequency(rec):
-        cov = rec["rf"]["coverage"]
-        if cov.get("start_mhz") is None or cov.get("end_mhz") is None:
+    def _rf_frequency(record):
+        coverage = record["rf"]["coverage"]
+        if coverage.get("start_mhz") is None or coverage.get("end_mhz") is None:
             return {"status": "unknown", "why": "No usable coverage figures in the dataset."}
-        tunable = cov.get("tunable_mhz")
+        tunable = coverage.get("tunable_mhz")
         return {
             "value": "%s – %s MHz%s" % (
-                num(cov["start_mhz"]), num(cov["end_mhz"]),
-                " · %s MHz tunable" % num(tunable) if tunable is not None else ""),
+                format_number(coverage["start_mhz"]), format_number(coverage["end_mhz"]),
+                " · %s MHz tunable" % format_number(tunable) if tunable is not None else ""),
             "access": "local",
             "evidence": [
-                ("rf.coverage.start_mhz", num(cov["start_mhz"], " MHz")),
-                ("rf.coverage.end_mhz", num(cov["end_mhz"], " MHz")),
-                ("rf.coverage.tunable_mhz", num(tunable, " MHz") if tunable is not None else "—"),
+                ("rf.coverage.start_mhz", format_number(coverage["start_mhz"], " MHz")),
+                ("rf.coverage.end_mhz", format_number(coverage["end_mhz"], " MHz")),
+                ("rf.coverage.tunable_mhz", format_number(tunable, " MHz") if tunable is not None else "—"),
             ],
             "why": "What the system can tune to. How it is tuned is not in the dataset.",
         }
 
     @staticmethod
-    def _rf_band(rec):
+    def _rf_band(record):
         """The profile models band select as a switch whose position names are
         the band names, which is exactly the shape of these tuning ranges."""
-        ranges = rec["rf"].get("ranges") or []
+        ranges = record["rf"].get("ranges") or []
         if not ranges:
             return {"status": "unknown", "why": "The system lists no tuning ranges."}
         return {
             "values": ["Position %d · %s (%s–%s MHz)"
-                       % (i, r["name"], num(r["start_mhz"]), num(r["end_mhz"]))
-                       for i, r in enumerate(ranges)],
+                       % (position_index, range_row["name"], format_number(range_row["start_mhz"]), format_number(range_row["end_mhz"]))
+                       for position_index, range_row in enumerate(ranges)],
             "access": "local",
-            "evidence": [("rf.ranges[].name", r["name"]) for r in ranges],
+            "evidence": [("rf.ranges[].name", range_row["name"]) for range_row in ranges],
             "why": "The profile's OcaSwitch position names are band names, so the tuning ranges "
                    "drop straight in.",
         }
 
     @staticmethod
-    def _rf_device_name(rec):
+    def _rf_device_name(record):
         return {
-            "value": rec["identity"]["full_name"],
+            "value": record["identity"]["full_name"],
             "access": "read-only",
-            "evidence": [("identity.full_name", rec["identity"]["full_name"])],
+            "evidence": [("identity.full_name", record["identity"]["full_name"])],
             "why": "The profile fixes the class as OcaDeviceManager but leaves the property “tbd”.",
         }
 
@@ -328,7 +328,7 @@ class Reader:
             "user_label": self._user_label,
             "type": self._type,
         }
-        mic = {
+        microphone = {
             "pad": self._pad,
             "low_cut": self._low_cut,
             "polar_pattern": self._polar_pattern,
@@ -356,30 +356,30 @@ class Reader:
             "rf_transmission_mode": self._unknown("Transmission modes are not in this dataset."),
             "rf_booster_gain": self._unknown("External boosters are not part of the system record."),
         }
-        mic.update(common)
+        microphone.update(common)
         rf.update(common)
-        return mic, rf
+        return microphone, rf
 
     # ----------------------------------------------------------------- reading
 
-    def read(self, rec):
-        kind = "rf" if (rec.get("classification") or {}).get("kind") == "rf" else "microphone"
-        blocks = self.block_states(rec, kind)
-        mic_table, rf_table = self.tables()
-        table = rf_table if kind == "rf" else mic_table
+    def read(self, record):
+        kind = "rf" if (record.get("classification") or {}).get("kind") == "rf" else "microphone"
+        blocks = self.block_states(record, kind)
+        microphone_table, rf_table = self.tables()
+        table = rf_table if kind == "rf" else microphone_table
         rows = []
 
-        for param in self.profile["parameters"]:
-            oca = param["oca"]
+        for parameter in self.profile["parameters"]:
+            control_binding = parameter["oca"]
             row = {
-                "key": param["key"],
-                "profile_name": param["profile_name"],
-                "section": param["section"],
-                "block": param.get("block"),
-                "oca_class": oca["class"],
-                "role_name": oca.get("role_name"),
-                "property": oca.get("property") or [],
-                "unit": param.get("unit"),
+                "key": parameter["key"],
+                "profile_name": parameter["profile_name"],
+                "section": parameter["section"],
+                "block": parameter.get("block"),
+                "oca_class": control_binding["class"],
+                "role_name": control_binding.get("role_name"),
+                "property": control_binding.get("property") or [],
+                "unit": parameter.get("unit"),
                 "status": "unknown",
                 "value": None,
                 "values": [],
@@ -389,13 +389,13 @@ class Reader:
             }
 
             # Which blocks could carry this parameter, and what the device did
-            # with them. The audio half names one block; the RF half a grid.
-            if param["section"] == "rf":
-                owners = list((param.get("applicability") or {}).keys())
+            # with them. The audio half names one block; the RF (Radio Frequency) half a grid.
+            if parameter["section"] == "rf":
+                owners = list((parameter.get("applicability") or {}).keys())
             else:
-                owners = [param["block"]] if param.get("block") else []
-            states = [blocks[k] for k in owners if k in blocks]
-            live = [s for s in states if s["status"] != "not-instantiated"]
+                owners = [parameter["block"]] if parameter.get("block") else []
+            states = [blocks[owner] for owner in owners if owner in blocks]
+            live = [state for state in states if state["status"] != "not-instantiated"]
 
             # A block the device does not have settles the question before the
             # draft's own gaps do. R-F link test and external filter band are
@@ -405,32 +405,32 @@ class Reader:
             if owners and not live:
                 row["status"] = "not-applicable"
                 row["why"] = states[0]["why"]
-            elif not oca["resolved"]:
+            elif not control_binding["resolved"]:
                 row["status"] = "undefined-in-profile"
-                row["why"] = param.get("notes") or "The draft names this parameter but binds it to nothing."
+                row["why"] = parameter.get("notes") or "The draft names this parameter but binds it to nothing."
 
-            fn = table.get(param["key"])
-            got = fn(rec) if fn else None
+            extractor = table.get(parameter["key"])
+            extracted = extractor(record) if extractor else None
 
-            if got:
+            if extracted:
                 if row["status"] == "undefined-in-profile":
                     # The binding is open, but showing what the catalogue *would*
                     # have said is more useful than an empty cell — as long as
                     # the status still says there is nothing to conform to.
-                    if got.get("value") is not None:
-                        row["value"] = got["value"]
-                    row["values"] = got.get("values") or []
-                    row["evidence"] = got.get("evidence") or []
-                    row["why"] = got.get("why") or row["why"]
+                    if extracted.get("value") is not None:
+                        row["value"] = extracted["value"]
+                    row["values"] = extracted.get("values") or []
+                    row["evidence"] = extracted.get("evidence") or []
+                    row["why"] = extracted.get("why") or row["why"]
                 elif row["status"] != "not-applicable":
-                    row["status"] = got.get("status") or "mapped"
-                    row["value"] = got.get("value")
-                    row["values"] = got.get("values") or []
-                    row["access"] = got.get("access")
-                    row["evidence"] = got.get("evidence") or []
-                    row["why"] = got.get("why")
+                    row["status"] = extracted.get("status") or "mapped"
+                    row["value"] = extracted.get("value")
+                    row["values"] = extracted.get("values") or []
+                    row["access"] = extracted.get("access")
+                    row["evidence"] = extracted.get("evidence") or []
+                    row["why"] = extracted.get("why")
             elif row["status"] == "unknown" and not row["why"]:
-                unclear = next((s for s in states if s["status"] == "unknown"), None)
+                unclear = next((state for state in states if state["status"] == "unknown"), None)
                 row["why"] = (unclear["why"] if unclear
                               else "No field in the catalogue record carries this parameter.")
 
@@ -443,21 +443,21 @@ class Reader:
             # down for missing something no record can carry — so they are
             # reported and not scored. If a record ever does supply one, the
             # mapped status stands and it counts.
-            if row["status"] == "unknown" and param["key"] in self.not_scorable:
+            if row["status"] == "unknown" and parameter["key"] in self.not_scorable:
                 row["status"] = "runtime"
-                row["why"] = row["why"] or self.not_scorable[param["key"]]
+                row["why"] = row["why"] or self.not_scorable[parameter["key"]]
 
-            row["evidence"] = [{"path": p, "value": "" if v is None else str(v)}
-                               for p, v in row["evidence"]]
+            row["evidence"] = [{"path": path, "value": "" if value is None else str(value)}
+                               for path, value in row["evidence"]]
             rows.append(row)
 
         def count(status):
-            return sum(1 for r in rows if r["status"] == status)
+            return sum(1 for row in rows if row["status"] == status)
 
-        na = count("not-applicable")
+        not_applicable = count("not-applicable")
         undefined = count("undefined-in-profile")
         runtime = count("runtime")
-        applicable = len(rows) - na - undefined - runtime
+        applicable = len(rows) - not_applicable - undefined - runtime
         mapped = count("mapped")
 
         return {
@@ -465,13 +465,13 @@ class Reader:
             "profile_revision": self.profile["profile"].get("revision"),
             "subject": {
                 "kind": kind,
-                "brand_slug": rec["source"].get("brand_slug"),
-                "model_slug": rec["source"].get("model_slug"),
-                "full_name": rec["identity"]["full_name"],
+                "brand_slug": record["source"].get("brand_slug"),
+                "model_slug": record["source"].get("model_slug"),
+                "full_name": record["identity"]["full_name"],
             },
             "control": {
                 "aes70_declared": False,
-                "remote_control_points": sum(1 for r in rows if r["access"] == "aes70"),
+                "remote_control_points": sum(1 for row in rows if row["access"] == "aes70"),
                 "note": self.control_note,
             },
             "coverage": {
@@ -479,7 +479,7 @@ class Reader:
                 "mapped": mapped,
                 "absent": count("absent"),
                 "unknown": count("unknown"),
-                "not_applicable": na,
+                "not_applicable": not_applicable,
                 "undefined_in_profile": undefined,
                 "runtime": runtime,
                 "applicable": applicable,
@@ -487,13 +487,13 @@ class Reader:
             },
             "blocks": [
                 {
-                    "key": b["key"],
-                    "name": b["name"],
-                    "domain": b["domain"],
-                    "status": blocks.get(b["key"], {}).get("status", "unknown"),
-                    "why": blocks.get(b["key"], {}).get("why", ""),
+                    "key": block["key"],
+                    "name": block["name"],
+                    "domain": block["domain"],
+                    "status": blocks.get(block["key"], {}).get("status", "unknown"),
+                    "why": blocks.get(block["key"], {}).get("why", ""),
                 }
-                for b in self.profile["blocks"]
+                for block in self.profile["blocks"]
             ],
             "parameters": rows,
         }
@@ -524,7 +524,7 @@ def compact(report, book):
     share their block's reason, so they travel grouped by reason rather than as
     thirty near-identical rows.
     """
-    cov = report["coverage"]
+    coverage = report["coverage"]
     rows, skipped = [], {}
 
     for row in report["parameters"]:
@@ -538,15 +538,15 @@ def compact(report, book):
             values,
             book.intern(row["access"]),
             book.intern(row["why"]),
-            [[book.intern(e["path"]), e["value"]] for e in row["evidence"]],
+            [[book.intern(evidence["path"]), evidence["value"]] for evidence in row["evidence"]],
         ])
 
     return {
-        "p": cov["mapped_pct"],
-        "c": [cov["total"], cov["mapped"], cov["absent"], cov["unknown"],
-              cov["not_applicable"], cov["undefined_in_profile"], cov["applicable"],
-              cov["runtime"]],
-        "b": [[b["status"][0], book.intern(b["why"])] for b in report["blocks"]],
+        "p": coverage["mapped_pct"],
+        "c": [coverage["total"], coverage["mapped"], coverage["absent"], coverage["unknown"],
+              coverage["not_applicable"], coverage["undefined_in_profile"], coverage["applicable"],
+              coverage["runtime"]],
+        "b": [[block["status"][0], book.intern(block["why"])] for block in report["blocks"]],
         "r": rows,
         "n": [[why, keys] for why, keys in skipped.items()],
     }
@@ -565,12 +565,12 @@ class Summary:
 
     def __init__(self, profile):
         self.profile = profile
-        self.names = {p["key"]: p for p in profile["parameters"]}
-        self.per_param = {p["key"]: dict.fromkeys(
+        self.names = {parameter["key"]: parameter for parameter in profile["parameters"]}
+        self.per_parameter = {parameter["key"]: dict.fromkeys(
             ("mapped", "absent", "unknown", "not-applicable", "undefined-in-profile", "runtime"), 0)
-            for p in profile["parameters"]}
-        self.per_block = {b["key"]: dict.fromkeys(
-            ("instantiated", "not-instantiated", "unknown"), 0) for b in profile["blocks"]}
+            for parameter in profile["parameters"]}
+        self.per_block = {block["key"]: dict.fromkeys(
+            ("instantiated", "not-instantiated", "unknown"), 0) for block in profile["blocks"]}
         self.scores = []
         self.kinds = {"microphone": 0, "rf": 0}
 
@@ -579,7 +579,7 @@ class Summary:
         if report["coverage"]["mapped_pct"] is not None:
             self.scores.append(report["coverage"]["mapped_pct"])
         for row in report["parameters"]:
-            self.per_param[row["key"]][row["status"]] += 1
+            self.per_parameter[row["key"]][row["status"]] += 1
         for block in report["blocks"]:
             self.per_block[block["key"]][block["status"]] += 1
 
@@ -588,22 +588,22 @@ class Summary:
         if not values:
             return None
         ordered = sorted(values)
-        mid = len(ordered) // 2
+        middle = len(ordered) // 2
         if len(ordered) % 2:
-            return ordered[mid]
-        return round((ordered[mid - 1] + ordered[mid]) / 2, 1)
+            return ordered[middle]
+        return round((ordered[middle - 1] + ordered[middle]) / 2, 1)
 
     def _parameters(self):
         rows = []
-        for key, counts in self.per_param.items():
-            spec = self.names[key]
+        for key, counts in self.per_parameter.items():
+            parameter_entry = self.names[key]
             asked = counts["mapped"] + counts["absent"] + counts["unknown"]
             rows.append({
                 "key": key,
-                "profile_name": spec["profile_name"],
-                "section": spec["section"],
-                "block": spec.get("block"),
-                "oca_class": spec["oca"]["class"],
+                "profile_name": parameter_entry["profile_name"],
+                "section": parameter_entry["section"],
+                "block": parameter_entry.get("block"),
+                "oca_class": parameter_entry["oca"]["class"],
                 "mapped": counts["mapped"],
                 "absent": counts["absent"],
                 "unknown": counts["unknown"],
@@ -614,20 +614,20 @@ class Summary:
                 "fill_pct": round(counts["mapped"] / asked * 100) if asked else None,
             })
         # Best filled first; parameters nothing ever asks fall to the bottom.
-        rows.sort(key=lambda r: (r["fill_pct"] is None, -(r["fill_pct"] or 0), r["profile_name"]))
+        rows.sort(key=lambda row: (row["fill_pct"] is None, -(row["fill_pct"] or 0), row["profile_name"]))
         return rows
 
-    def _notes(self, params):
+    def _notes(self, parameters):
         """The reading of the table, written where the numbers are, so the page
         cannot describe a distribution it is not showing."""
         total = len(self.scores)
-        answered = [p for p in params if p["fill_pct"] is not None and p["mapped"]]
-        silent = [p for p in params if p["fill_pct"] == 0]
-        never = [p for p in params if p["fill_pct"] is None]
-        full = [p for p in answered if p["fill_pct"] == 100]
-        partial = [p for p in answered if p["fill_pct"] < 100]
-        listing = lambda rows, n=4: ", ".join("%s (%d%%)" % (r["profile_name"], r["fill_pct"])
-                                              for r in rows[:n])
+        answered = [parameter for parameter in parameters if parameter["fill_pct"] is not None and parameter["mapped"]]
+        silent = [parameter for parameter in parameters if parameter["fill_pct"] == 0]
+        never = [parameter for parameter in parameters if parameter["fill_pct"] is None]
+        full = [parameter for parameter in answered if parameter["fill_pct"] == 100]
+        partial = [parameter for parameter in answered if parameter["fill_pct"] < 100]
+        listing = lambda rows, limit=4: ", ".join("%s (%d%%)" % (row["profile_name"], row["fill_pct"])
+                                              for row in rows[:limit])
         notes = []
 
         if total:
@@ -641,44 +641,44 @@ class Summary:
             "%d of the profile's %d parameters are answered by at least one record. %d are "
             "answered by none, and %d are never even asked — their block is never instantiated, "
             "or the draft never bound them."
-            % (len(answered), len(params), len(silent), len(never)))
+            % (len(answered), len(parameters), len(silent), len(never)))
 
         if full:
             notes.append(
                 "Answered every time they are asked: %s. These are identity and tuning — what a "
                 "catalogue exists to publish."
-                % ", ".join(p["profile_name"] for p in full))
+                % ", ".join(parameter["profile_name"] for parameter in full))
         if partial:
             notes.append("Best covered after those: %s." % listing(partial, 3))
             # Only the genuinely sparse ones — otherwise a parameter answered
             # seven times in ten gets listed as thin next to one answered twice.
-            thin = sorted([p for p in partial if 0 < p["fill_pct"] < 50],
-                          key=lambda r: r["fill_pct"])[:3]
+            thin = sorted([parameter for parameter in partial if 0 < parameter["fill_pct"] < 50],
+                          key=lambda parameter: parameter["fill_pct"])[:3]
             if thin:
                 notes.append(
                     "Sparsest of the ones that do get answers: %s. The source has a column for "
                     "each; on most pages it is empty." % listing(thin, 3))
         if silent:
-            big = max(silent, key=lambda r: r["asked"])
+            widest_gap = max(silent, key=lambda parameter: parameter["asked"])
             notes.append(
                 "The %d silent parameters are the profile's control surface — gain, polarity, "
                 "mute, dynamics, EQ, clocking, radio state. %s is asked of %s records and "
                 "answered by none of them. A specification sheet describes what a microphone is; "
                 "X230 describes what a controller can do to it, and this is the width of the gap."
-                % (len(silent), big["profile_name"], format(big["asked"], ",")))
+                % (len(silent), widest_gap["profile_name"], format(widest_gap["asked"], ",")))
         return notes
 
     def result(self):
-        params = self._parameters()
+        parameters = self._parameters()
         buckets = []
         for low in range(0, 100, 10):
-            count = sum(1 for s in self.scores if low <= s < low + 10 or (low == 90 and s == 100))
+            count = sum(1 for score in self.scores if low <= score < low + 10 or (low == 90 and score == 100))
             buckets.append({"label": "%d–%d%%" % (low, low + 9), "min": low, "max": low + 10,
                             "count": count})
         blocks = []
-        for spec in self.profile["blocks"]:
-            counts = self.per_block[spec["key"]]
-            blocks.append(dict(spec, **counts))
+        for block_entry in self.profile["blocks"]:
+            counts = self.per_block[block_entry["key"]]
+            blocks.append(dict(block_entry, **counts))
         return {
             "records": {"total": sum(self.kinds.values()), **self.kinds},
             "score": {
@@ -689,6 +689,6 @@ class Summary:
                 "histogram": buckets,
             },
             "blocks": blocks,
-            "parameters": params,
-            "notes": self._notes(params),
+            "parameters": parameters,
+            "notes": self._notes(parameters),
         }
