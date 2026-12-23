@@ -5,6 +5,7 @@ import { $, element } from "./dom.js";
 import { PAGE } from "./config.js";
 import { ensureTags } from "./data.js";
 import { state } from "./state.js";
+import { problemInto } from "./softapp.js";
 import { applyFilters, showView } from "./views.js";
 
 export function renderTagView() {

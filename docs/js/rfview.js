@@ -11,6 +11,7 @@ import { $, element } from "./dom.js";
 import { currentConfiguration, usable } from "./config.js";
 import { ensureRf } from "./data.js";
 import { go } from "./hash.js";
+import { problemInto } from "./softapp.js";
 import { state } from "./state.js";
 
 const formatMegahertz = (value) => (value == null ? "—" : value.toLocaleString(undefined, { maximumFractionDigits: 3 }));
