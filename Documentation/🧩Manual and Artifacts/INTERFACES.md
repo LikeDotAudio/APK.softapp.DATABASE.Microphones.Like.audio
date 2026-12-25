@@ -25,3 +25,4 @@ Do not edit by hand. A value built at run time does not appear here.
 | Entry |
 |---|
 | [`docs/index.html`](../../docs/index.html) |
+| [`drawings/index.html`](../../drawings/index.html) |
