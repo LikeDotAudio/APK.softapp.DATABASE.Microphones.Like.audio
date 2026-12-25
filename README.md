@@ -107,7 +107,7 @@ Then open <http://localhost:8000/>. The app needs HTTP — browsers block `fetch
 and ES modules from `file://`, so opening `docs/index.html` directly shows a
 notice instead of data.
 
-**Before a deploy** (the same steps `deploy.yml` runs, in this order):
+**Before a deploy** (the same steps `.apk.deploy.ini` runs, in this order):
 
 ```bash
 pip install 'jsonschema>=4.10'
@@ -308,23 +308,9 @@ tree, the model list and the charts.
 
 ## Publishing
 
-`.github/workflows/deploy.yml` rebuilds `docs/data/` and uploads `docs/` to
-microphones.like.audio over FTPS on every push to `main`, or on demand via
-**Actions → Publish to microphones.like.audio → Run workflow**.
-
-It reads three repository secrets — `FTP_SERVER`, `FTP_USERNAME`,
-`FTP_PASSWORD` — and one optional repository variable, `FTP_SERVER_DIR`, which
-defaults to `./` (set it to e.g. `/public_html/` if the FTP account does not land
-in the web root).
-
-The action syncs incrementally using `.ftp-deploy-sync-state.json` on the server.
-Run the workflow manually with **full_sync** checked to ignore that state and
-re-upload everything.
-
-Every `*.py` under `docs/`, `__pycache__/` and `README.md` are excluded from the
-upload by pattern. Until 2026-10-30 the list was by name and missed `kits.py`,
-`x230_read.py`, `build_logo.py` and `fetch_media.py`; those copies stay on the
-server until a **full_sync** run.
+`.apk.deploy.ini` holds the steps that `.apk.scripts/deploy_all.py` runs from the APK.audio checkout: validate `Research/`,
+build and check `docs/data/`, then upload `docs/` to microphones.like.audio over FTPS. Every `*.py`, `__pycache__/` and `README.md`
+are excluded by pattern. Secrets are named there and kept outside the repository. (This replaced the GitHub Actions deploy on 2026-10-31.)
 
 ## Installable
 
@@ -382,3 +368,10 @@ Principles with code anchors, architecture, delivery and known issues:
 <!-- /wiki:smoke -->
 
 Test procedure and link check: [TEST.md](TEST.md).
+
+## Manual, contracts, character, ideas
+
+- [Manual](Documentation/🧩Manual%20and%20Artifacts/MANUAL.md) (Simplified Technical English)
+- [Contracts](Documentation/🤝Standards%20and%20Protocols/CONTRACTS.md)
+- [Character](Documentation/🏛Philosophy/CHARACTER.md)
+- [Development ideas](Documentation/💡Notes%20and%20Ideas/DEVELOPMENT-IDEAS.md)

@@ -23,11 +23,11 @@ docs/index.html ── docs/js/main.js ── fetch data/config.json, data/index
                                        data/brands/<brand>.json (on demand)
                                        data/x230_report.json (X230 tab only)
 ```
-- **`build_data.py`** (`main()` at line 289) splits the corpus, builds `config.json` from `vocabulary.py` with every facet counted against the data (`build_config()`, line 105), and prints a warning for each pattern/type/form factor that has no label.
+- **`build_data.py`** (`main()`) splits the corpus, builds `config.json` from `vocabulary.py` with every facet counted against the data (`build_configuration()`, line 107), and prints a warning for each pattern/type/form factor that has no label.
 - **`kits.py`** resolves 105 set records to their members; `_inherit()` takes a fact only when every member agrees (`_unanimous()`), and unions patterns/tags/traits.
 - **`x230_read.py`** reads each record against the profile into six states (mapped, not implemented, unknown, n/a, open in draft, per-device); the score is mapped ÷ applicable. Keys that only exist on a live unit come from the profile's `crosswalk.not_scorable` (line 67).
 - **The browser** (`docs/js/`, one ES module per job: `tree.js`, `models.js`, `detail.js`, `chain.js`/`diagram.js`, `gallery.js`, `tagview.js`, `rfview.js`, `stats.js`, `x230view.js`, …) renders what it is handed; selection lives in the URL hash (`hash.js`).
-- **Installable** — `docs/sw.js` (network first, cache `mic-v1`, this origin only) and `docs/js/install.js`.
+- **Installable** — `docs/sw.js` (network first, cache `mic-v3`, this origin only) and `docs/js/install.js`.
 
 ## Views
 Browse (brands → models → device, with polar-pattern and facet filters), Gallery, Tags, Wireless, Statistics (with CSV export of the filtered set), and the X230 tab (the profile explained, both schemas, corpus coverage). Each device page draws its signal chain from `vocabulary.MIC_CHAIN` / `RF_CHAIN`, a block appearing only when an extractor finds the record field behind it.
@@ -44,3 +44,8 @@ Browse (brands → models → device, with polar-pattern and facet filters), Gal
 | `docs/*.py` | build and bench tools |
 | `docs/data/` | generated, not committed |
 | `display.json` | launcher manifest (`app: docs/index.html`) |
+
+## Beside the app
+- `docs/js/softapp.js` — the app description and the problem codes.
+- `drawings/` — body and pattern SVGs, `drawings.json` and `render.js`; used by the XTM module test in `test/`.
+- `Proposal/` — the AES proposal text. `Docker/dist.Dockerfile` — a `dist` stage holding `docs/data/`.
